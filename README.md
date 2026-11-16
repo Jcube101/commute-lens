@@ -147,7 +147,7 @@ Don't have your own commute data yet? The repo includes a synthetic demo mode wi
 |---|---|
 | Whitefield → JP Nagar | Marathahalli bridge, Silk Board |
 | Marathahalli → HSR Layout | Iblur junction, Silk Board |
-| Hebbal → Rajajinagar | Hebbal flyover, Dairy Circle |
+| Hebbal → Rajajinagar | Hebbal flyover |
 | Electronic City → Jayanagar | Silk Board |
 
 ```bash

@@ -1,0 +1,48 @@
+# SYNTHETIC DEMO — named Bengaluru bottlenecks used by the speed model.
+# Coordinates are public junction locations (OpenStreetMap). Severity numbers
+# are hand-set from public knowledge of these junctions. They are NOT fitted
+# to any real trip data.
+#
+# queue_m      : queue length upstream of the junction at severity 1.0
+# crawl_kmh    : stop-go crawl speed inside the queue
+# severity     : [hour, 0..1] control points, linearly interpolated (IST)
+# rain_mult    : queue-length multiplier in rain / heavy rain
+# hit_radius_m : a route "passes" the junction if it comes this close
+
+bottlenecks:
+  - id: silk-board
+    name: "Silk Board"
+    lat: 12.9177
+    lon: 77.6233
+    queue_m: 1100
+    crawl_kmh: 7
+    hit_radius_m: 150
+    rain_mult: {rain: 1.4, heavy: 1.9}
+    severity: [[6, 0.15], [7.5, 0.55], [9, 1.0], [10.5, 0.9], [12, 0.5], [16, 0.55], [18, 1.0], [20, 0.95], [22, 0.3]]
+  - id: iblur
+    name: "Iblur"
+    lat: 12.92066
+    lon: 77.66520
+    queue_m: 750
+    crawl_kmh: 8
+    hit_radius_m: 150
+    rain_mult: {rain: 1.4, heavy: 1.8}
+    severity: [[6, 0.1], [7.5, 0.45], [9, 0.95], [10.5, 0.8], [12, 0.4], [16, 0.5], [18.5, 1.0], [20, 0.8], [22, 0.25]]
+  - id: marathahalli-bridge
+    name: "Marathahalli bridge"
+    lat: 12.95670
+    lon: 77.70464
+    queue_m: 800
+    crawl_kmh: 8
+    hit_radius_m: 150
+    rain_mult: {rain: 1.35, heavy: 1.8}
+    severity: [[6, 0.1], [7.5, 0.5], [9, 1.0], [10.5, 0.85], [12, 0.45], [16, 0.5], [18.5, 1.0], [20.5, 0.85], [22, 0.3]]
+  - id: hebbal-flyover
+    name: "Hebbal flyover"
+    lat: 13.04126
+    lon: 77.58987
+    queue_m: 950
+    crawl_kmh: 9
+    hit_radius_m: 150
+    rain_mult: {rain: 1.3, heavy: 1.7}
+    severity: [[6, 0.2], [7.5, 0.6], [9, 1.0], [10.5, 0.85], [12, 0.45], [16, 0.5], [18, 0.9], [20, 0.8], [22, 0.3]]

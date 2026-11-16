@@ -1,0 +1,52 @@
+# SYNTHETIC DEMO — fictional commuters. Nothing here describes a real person,
+# home, workplace or trip. Endpoints are arbitrary public points inside
+# well-known Bengaluru localities, snapped to the nearest road by OSRM.
+
+meta:
+  synthetic: true
+  seed: 20261117
+  generator_version: 1
+  user_agent: "commute-lens-demo/1.0 (+https://github.com/Jcube101/commute-lens)"
+
+simulation:
+  start_date: "2026-06-01"     # first simulated working day (Mon-Fri only)
+  working_days: 120
+  morning_rain_share: 0.40     # designed sampling, NOT a climate claim (see data/demo/README.md)
+  evening_rain_share: 0.45
+  heavy_rain_share: 0.20       # share of rain legs that are heavy rain
+  alt_route_share: 0.30        # how often the commuter takes the alternative route
+  min_trips_per_cell: 15       # floor per (departure window x weather) on the morning leg
+
+# Anchor radii mirror the real pipeline's config. The parser needs a third
+# "mall" anchor; fictional commuters have none, so it is a dummy that can
+# never match (null island, 1 m radius).
+anchor_radii: {home_m: 300, office_m: 150}
+dummy_mall: {name: "(none)", lat: 0.0, lon: 0.0, radius_m: 1}
+
+profiles:
+  - id: whitefield-jpnagar
+    name: "Whitefield → JP Nagar"
+    home:   {label: "Whitefield", lat: 12.9698, lon: 77.7500}
+    office: {label: "JP Nagar",   lat: 12.9046, lon: 77.5976}
+    # OSRM offers no distinct alternative here, so route B goes through a
+    # public via-point: Gunjur, on the Varthur / Sarjapur Road way that skips
+    # the Marathahalli bridge and Bellandur. The point is a road node both
+    # legs share, so OSRM never has to U-turn to reach it.
+    via:
+      outbound: {label: "Gunjur", lat: 12.91793, lon: 77.72736}
+      return:   {label: "Gunjur", lat: 12.91793, lon: 77.72736}
+  - id: marathahalli-hsr
+    name: "Marathahalli → HSR Layout"
+    home:   {label: "Marathahalli", lat: 12.9560, lon: 77.7180}
+    office: {label: "HSR Layout",   lat: 12.9130, lon: 77.6500}
+    # Single-route commuter: OSRM's alternative is the same corridor, and a
+    # via-point through Yemalur was 32% longer with backtracking, so it was dropped.
+  - id: hebbal-rajajinagar
+    name: "Hebbal → Rajajinagar"
+    home:   {label: "Hebbal",      lat: 13.04912, lon: 77.59337}
+    office: {label: "Rajajinagar", lat: 13.01233, lon: 77.55623}
+    alt_route_share: 0.5   # the Hebbal-flyover way and the back way are used about equally
+  - id: ecity-jayanagar
+    name: "Electronic City → Jayanagar"
+    home:   {label: "Electronic City", lat: 12.83754, lon: 77.65649}
+    office: {label: "Jayanagar",       lat: 12.92920, lon: 77.58618}
