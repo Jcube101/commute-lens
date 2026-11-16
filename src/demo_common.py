@@ -44,6 +44,14 @@ FORBIDDEN_PATHS: Tuple[Path, ...] = (
 _guard_installed = False
 
 
+class PrivacyGuardError(RuntimeError):
+    """Raised when demo code tries to touch personal data.
+
+    Deliberately not an OSError: pathlib.glob() and similar helpers swallow
+    OSError, which would turn a blocked read into a silent empty result.
+    """
+
+
 def is_forbidden(path: Any) -> bool:
     """True if path is, or is inside, one of the personal-data locations."""
     if isinstance(path, int) or path is None:
@@ -63,7 +71,7 @@ def is_forbidden(path: Any) -> bool:
 
 def install_privacy_guard() -> None:
     """
-    Make any attempt to open or list personal data raise PermissionError.
+    Make any attempt to open or list personal data raise PrivacyGuardError.
 
     Installed by every demo entry point, so the demo cannot read config.yaml,
     data/gpx/ or outputs/ even by mistake. Audit hooks cannot be removed.
@@ -74,7 +82,7 @@ def install_privacy_guard() -> None:
 
     def _hook(event: str, args: tuple) -> None:
         if event in ("open", "os.listdir", "os.scandir") and args and is_forbidden(args[0]):
-            raise PermissionError(
+            raise PrivacyGuardError(
                 f"demo privacy guard: refusing to touch personal data path {args[0]!r}"
             )
 
