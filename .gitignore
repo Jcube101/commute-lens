@@ -211,5 +211,9 @@ data/gpx/
 outputs/
 data/issues/
 
+# Synthetic demo — regenerated from the seed, never committed
+data/demo/gpx/
+data/demo/work/
+
 # Claude Code local settings
 .claude/

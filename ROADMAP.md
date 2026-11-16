@@ -98,8 +98,9 @@ Hyundai's India Bluelink signin endpoint now returns `{"step": 5, "upgrade": fal
   - Electronic City → Jayanagar
 - [ ] Realistic speed profiles per segment: time-of-day and weather as inputs
 - [ ] Known Bengaluru bottlenecks baked in: Silk Board, Iblur, Marathahalli bridge, Hebbal flyover
-- [ ] `data/demo/` folder with pre-computed synthetic outputs (committed to GitHub)
-- [ ] Demo config: `config.demo.yaml` with synthetic anchor coordinates (no real locations)
+- [ ] `data/demo/` — committed: profiles, bottleneck table, seed, OSRM route cache, compact web JSON (`data/demo/web/`), 1–2 sample GPX per profile. **Not committed:** bulk synthetic GPX (`data/demo/gpx/`) and per-profile intermediate CSVs (`data/demo/work/`) — byte-reproducible from the seed, gitignored
+- [ ] Demo anchors live in `data/demo/profiles.yaml` (public, fictional coordinates only — no real locations)
+- [ ] Synthetic GPX runs through the real `parser.py` + `cluster.py` via a separate demo runner; `main.py` and `analysis.py` are bypassed and no existing `src/` module is modified. Speed-model parameters are hand-set from public knowledge, never fitted to real trip data
 
 ### Portfolio frontend
 
@@ -110,11 +111,14 @@ Hyundai's India Bluelink signin endpoint now returns `{"step": 5, "upgrade": fal
   - See bottleneck heatmap update per selection
   - See reliability score (variance, not just average) per route
 - [ ] Key narrative: distributional patterns over time, not real-time routing — what Google Maps cannot tell you
+- [ ] v1 UI covers the morning leg only (the departure windows are morning windows); both legs are generated, evening windows are a later add-on
+- [ ] No build step — vanilla JS + pinned MapLibre, so the Pi needs no Node
+- [ ] Pre-launch preview is via SSH tunnel only: a temporary static server bound to `127.0.0.1:3005` on the Pi, viewed from Windows with `ssh -L 3005:127.0.0.1:3005 jcube@192.168.1.63` → `http://localhost:3005`. Nothing is ever bound to the LAN, so there is nothing to remove at go-live beyond stopping the temporary server
 
 ### Portfolio polish
 
 - [ ] `README.md` — bold, personality-first, #e85d04 orange, shields.io badges, heatmap as hero visual
-- [ ] Serve the demo output from jobpi at `commute.job-joseph.com` — systemd service + Cloudflare Tunnel ingress entry (see PORTS.md for port assignment)
+- [ ] Serve the demo output from jobpi at `commute.job-joseph.com` — nginx static vhost on `127.0.0.1:3005` (reserved in dev-meta PORTS.md; no systemd unit needed), serving an exported directory outside the repo that contains only tracked files. Cloudflare Tunnel ingress entry goes above the `*.job-joseph.com` wildcard. All tunnel config changes are batched into a single `cloudflared` restart, done only on an explicit go (it briefly drops every tunnelled hostname, including the family calendar)
 - [ ] Portfolio page on job-joseph.com (Lovable prompt)
 - [ ] Add to CV alongside other projects
 - [ ] Clearly labelled "illustrative" on portfolio — real analysis runs locally on the Pi, never exposed
