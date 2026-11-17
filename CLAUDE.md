@@ -374,7 +374,7 @@ Trips ending 150m–800m from OFFICE (outside anchor radius but plausibly office
 - [x] Real `parser.py` + `cluster.py` run unchanged on the synthetic GPX: 960 classified, 0 discarded, 0 flagged. No existing src module was modified; the dummy mall anchor is config-only (0, 0 with a 1 m radius)
 - [x] `demo_export.py` measures segment speeds from GPX timestamps; a test confirms all 9 injected route x bottleneck pairs are rediscovered
 - [x] Demo site in `demo-site/` (morning leg only, no build step), previewed over an SSH tunnel on 127.0.0.1:3005
-- [x] **Leak rules (set by the user 2026-11-17):** demo endpoints at least 2 km from any real anchor or waypoint; no synthetic stop, dwell or walk within 1 km of one; both hard fails. Route geometry merely passing through an anchor radius is allowed and only counted. The check prints counts only, never which anchor. Run `python src/demo_leak_check.py --include-generated` before committing demo data
+- [x] **Leak rules (set by the user 2026-11-17):** demo endpoints at least 2 km from any real anchor or waypoint; no synthetic stop, dwell or walk within 1 km of one; both hard fails. Route geometry merely passing through an anchor radius is allowed and only counted. The check prints counts only, never which anchor. It unzips .xlsx/.docx/.pptx and searches the text inside, and with `--all-tracked` it scans every tracked file in the repo (docs, code, reference data). Run `python src/demo_leak_check.py --include-generated --all-tracked` before committing
 - [x] README polished with hero screenshot and orange badges
 - [ ] **Not done:** Phase 5 hosting (nginx vhost on 127.0.0.1:3005, tunnel ingress above the wildcard, single batched cloudflared restart on the user's explicit go)
 

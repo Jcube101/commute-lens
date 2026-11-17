@@ -57,6 +57,20 @@ class PrivacyGuard(unittest.TestCase):
                 self.assertNotIn(needle, code, f"{path.name} mentions {needle}")
 
 
+class LeakCheckHelpers(unittest.TestCase):
+    def test_office_files_are_unzipped_and_split_runs_joined(self):
+        import io
+        import zipfile
+        from demo_leak_check import office_zip_texts
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:   # a name split across two Word runs, with an entity
+            z.writestr("word/document.xml",
+                       "<w:p><w:r><w:t>Park at Example</w:t></w:r><w:r><w:t xml:space='preserve'> Plaza &amp; Co</w:t></w:r></w:p>")
+            z.writestr("media/image1.png", b"\x89PNG")
+        texts = [t.lower() for t in office_zip_texts(buf.getvalue())]
+        self.assertTrue(any("example plaza & co" in t for t in texts))
+
+
 class RealPipelineUntouched(unittest.TestCase):
     def test_no_diff_in_real_pipeline_modules(self):
         res = subprocess.run(
