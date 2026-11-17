@@ -116,5 +116,84 @@ class Generation(unittest.TestCase):
         self.assertIn("SYNTHETIC", text)
 
 
+WEB = REPO / "data" / "demo" / "web"
+WORK = REPO / "data" / "demo" / "work"
+
+
+class WebExport(unittest.TestCase):
+    """Checks on the committed web JSON (data/demo/web/)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        cls.index = json.loads((WEB / "index.json").read_text(encoding="utf-8"))
+        cls.profiles = [json.loads((WEB / f"{p['id']}.json").read_text(encoding="utf-8"))
+                        for p in cls.index["profiles"]]
+
+    def test_everything_is_labelled_synthetic(self):
+        self.assertTrue(self.index["synthetic"])
+        for d in self.profiles:
+            self.assertTrue(d["synthetic"])
+            self.assertIn("SYNTHETIC", d["notice"])
+
+    def test_injected_bottlenecks_are_recovered_from_the_tracks(self):
+        """Every bottleneck the speed model put on a route is found again from GPX timing."""
+        pairs = 0
+        for d in self.profiles:
+            for route in d["routes"]:
+                hotspots = d["cells"]["all|all"]["routes"][route["id"]]["hotspots"]
+                found = {h["name"] for h in hotspots if h["named"]}
+                for name in route["injected"]:
+                    pairs += 1
+                    self.assertIn(name, found, f"{d['id']} route {route['id']}: {name} not recovered")
+                if route["injected"]:
+                    self.assertTrue(hotspots[0]["named"],
+                                    f"{d['id']} route {route['id']}: worst hotspot is not a named junction")
+        self.assertGreaterEqual(pairs, 8)
+
+    def test_every_cell_has_enough_trips(self):
+        for d in self.profiles:
+            for w in self.index["windows"]:
+                for x in self.index["weather"]:
+                    cell = d["cells"][f"{w['id']}|{x['id']}"]
+                    self.assertGreaterEqual(cell["n"], 15, f"{d['id']} {w['id']} {x['id']}")
+                    self.assertLessEqual(cell["p10"], cell["p50"])
+                    self.assertLessEqual(cell["p50"], cell["p90"])
+
+    def test_rain_is_slower_and_less_reliable(self):
+        for d in self.profiles:
+            for w in self.index["windows"]:
+                clear, rain = d["cells"][f"{w['id']}|clear"], d["cells"][f"{w['id']}|rain"]
+                self.assertGreater(rain["p50"], clear["p50"], f"{d['id']} {w['id']}")
+                self.assertGreater(rain["p90"], clear["p90"], f"{d['id']} {w['id']}")
+
+
+@unittest.skipUnless((WORK / "pipeline_summary.json").exists(), "run generate_demo.py pipeline first")
+class RealParserOnSyntheticTrips(unittest.TestCase):
+    def test_every_trip_classified_cleanly(self):
+        import json
+        for r in json.loads((WORK / "pipeline_summary.json").read_text(encoding="utf-8")):
+            self.assertEqual(r["trips"], 240, r["profile"])
+            self.assertEqual(r["discarded"], 0, r["profile"])
+            self.assertEqual(r["flagged"], 0, r["profile"])
+            self.assertEqual(r["directions"], {"Home to Office": 120, "Office to Home": 120}, r["profile"])
+
+    def test_clusters_match_the_routes_driven(self):
+        import csv
+        for pid in ("whitefield-jpnagar", "marathahalli-hsr", "hebbal-rajajinagar", "ecity-jayanagar"):
+            with open(WORK / pid / "manifest.csv", newline="") as f:
+                driven = {r["filename"]: (r["leg"], r["route_id"]) for r in csv.DictReader(f)}
+            with open(WORK / pid / "master_trips.csv", newline="") as f:
+                rows = list(csv.DictReader(f))
+            seen = {}
+            for r in rows:
+                seen.setdefault(driven[r["filename"]], set()).add(r["route_cluster"])
+            for key, labels in seen.items():
+                self.assertEqual(len(labels), 1, f"{pid} {key} split across clusters {labels}")
+            for leg in ("outbound", "return"):
+                labels = [next(iter(v)) for k, v in seen.items() if k[0] == leg]
+                self.assertEqual(len(labels), len(set(labels)), f"{pid} {leg}: two routes share a cluster")
+
+
 if __name__ == "__main__":
     unittest.main()
