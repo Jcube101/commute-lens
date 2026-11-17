@@ -18,6 +18,17 @@ from parser import (
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
+# Return trips to show in detail at the end. These dates are ILLUSTRATIVE ONLY
+# (invented, before any real recording). Put real ones in
+# run_reprocess.local.json next to this file (gitignored):
+#   {"key_dates": ["YYYY-MM-DD", ...]}
+KEY_DATES = ["2026-01-09", "2026-01-20", "2026-01-27"]
+_LOCAL = __import__("pathlib").Path(__file__).resolve().parent / "run_reprocess.local.json"
+if _LOCAL.exists():
+    import json
+    with open(_LOCAL, encoding="utf-8") as _f:
+        KEY_DATES = json.load(_f).get("key_dates", KEY_DATES)
+
 cfg = load_config("config.yaml")
 home, office, mall = build_anchors(cfg)
 waypoints = build_waypoints(cfg)
@@ -94,10 +105,10 @@ for t in all_trips:
 
 print()
 print("=" * 100)
-print("  KEY CHANGES — 2026-01-09, 2026-01-20, 2026-01-27")
+print(f"  KEY CHANGES — {', '.join(KEY_DATES)}")
 print("=" * 100)
 for t in all_trips:
-    if t["date"] in ("2026-01-09", "2026-01-20", "2026-01-27") and "Home" not in t["direction"][:4]:
+    if t["date"] in KEY_DATES and "Home" not in t["direction"][:4]:
         print(f"\n  {t['date']} {t['direction']}")
         print(f"    Raw duration:      {t['duration_min']} min")
         print(f"    Adjusted duration: {t['adjusted_duration_mins']} min")
