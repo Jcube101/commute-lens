@@ -168,6 +168,25 @@ class WebExport(unittest.TestCase):
                 self.assertGreater(rain["p90"], clear["p90"], f"{d['id']} {w['id']}")
 
 
+class DemoSite(unittest.TestCase):
+    SITE = REPO / "demo-site"
+
+    def test_page_says_it_is_synthetic(self):
+        html = (self.SITE / "index.html").read_text(encoding="utf-8")
+        self.assertGreaterEqual(html.lower().count("synthetic"), 4)
+        self.assertIn("not real trips", html)
+
+    def test_no_third_party_scripts(self):
+        import re
+        html = (self.SITE / "index.html").read_text(encoding="utf-8")
+        for src in re.findall(r'<(?:script|link)[^>]+(?:src|href)="([^"]+)"', html):
+            self.assertFalse(src.startswith("http"), f"external asset {src}")
+
+    def test_app_refuses_unlabelled_data(self):
+        js = (self.SITE / "app.js").read_text(encoding="utf-8")
+        self.assertIn("not marked synthetic", js)
+
+
 @unittest.skipUnless((WORK / "pipeline_summary.json").exists(), "run generate_demo.py pipeline first")
 class RealParserOnSyntheticTrips(unittest.TestCase):
     def test_every_trip_classified_cleanly(self):

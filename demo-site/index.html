@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>commute-lens — synthetic demo</title>
+<meta name="description" content="Synthetic demo of commute-lens: how departure time and weather change four fictional Bengaluru commutes. Illustrative data, not real trips.">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <header>
+      <h1>commute-lens</h1>
+      <span class="tag">Synthetic demo</span>
+    </header>
+    <p class="notice" id="notice">
+      <strong>All data here is synthetic.</strong> The four commuters are fictional and no real
+      trips are shown. Speeds come from a hand-set traffic model run through the real pipeline.
+    </p>
+
+    <section>
+      <h2>Commuter</h2>
+      <div class="choices grid2" id="profiles" role="group" aria-label="Commuter"></div>
+    </section>
+    <section class="row2">
+      <div>
+        <h2>Leaves home</h2>
+        <div class="choices seg" id="windows" role="group" aria-label="Departure window"></div>
+      </div>
+      <div>
+        <h2>Weather</h2>
+        <div class="choices seg" id="weather" role="group" aria-label="Weather"></div>
+      </div>
+    </section>
+
+    <section aria-live="polite">
+      <div class="tiles">
+        <div class="tile"><span class="label">Typical trip</span><span class="value" id="t-p50">–</span><span class="unit">min, median</span></div>
+        <div class="tile"><span class="label">Bad day</span><span class="value" id="t-p90">–</span><span class="unit">min, 1 day in 10</span></div>
+        <div class="tile"><span class="label">Reliability</span><span class="value" id="t-score">–</span><span class="unit">out of 100</span></div>
+      </div>
+      <p class="insight" id="insight"></p>
+      <p class="muted" id="basis"></p>
+    </section>
+
+    <section>
+      <h2>Same weather, other departure times</h2>
+      <table id="compare"><thead><tr><th>Leaves</th><th>Typical</th><th>Bad day</th><th>Reliability</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section>
+      <h2>Routes</h2>
+      <ul class="list" id="routes"></ul>
+    </section>
+
+    <section>
+      <h2>Where the time goes</h2>
+      <ul class="list" id="hotspots"></ul>
+    </section>
+
+    <section>
+      <h2>Median speed</h2>
+      <ul class="legend">
+        <li><i style="background:var(--s1)"></i>under 10 km/h</li>
+        <li><i style="background:var(--s2)"></i>10–15</li>
+        <li><i style="background:var(--s3)"></i>15–25</li>
+        <li><i style="background:var(--s4)"></i>over 25</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>Google Maps tells you about now. This shows the pattern over months: how much a commute
+      varies, and what a bad day costs.</p>
+      <p class="muted">Synthetic, illustrative data. Road geometry © OpenStreetMap contributors, routed with OSRM.
+      Map © OpenFreeMap, OpenMapTiles. <a href="https://github.com/Jcube101/commute-lens">Source on GitHub</a></p>
+    </footer>
+  </aside>
+  <main>
+    <div id="map" aria-label="Map of the selected commuter's routes, coloured by median speed"></div>
+    <div class="map-badge">Synthetic demo data — not real trips</div>
+  </main>
+</div>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -10,7 +10,7 @@ Hard failures:
   2. a synthetic stop, dwell or walk-speed point closer than 1 km to one
      (any GPX point below walking speed, or any logging gap of 20 s or more)
   3. the real mall name, sheet URL / sheet id, Bluelink username or password
-     anywhere in data/demo/ or site/
+     anywhere in data/demo/ or demo-site/
 
 Reported but allowed: route geometry that merely passes through a real
 anchor radius on a public road.
@@ -33,7 +33,7 @@ import yaml
 from parser import haversine, parse_gpx
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCAN_ROOTS = ["data/demo", "site"]
+SCAN_ROOTS = ["data/demo", "demo-site"]
 GENERATED = ["data/demo/gpx", "data/demo/work"]
 ENDPOINT_MIN_DISTANCE_M = 2000.0
 STOP_MIN_DISTANCE_M = 1000.0
