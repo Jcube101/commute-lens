@@ -44,19 +44,33 @@ from detectors import (
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
-# Known true positives — file patterns -> expected stop type
+# Known true positives: waypoint name -> trip dates where a stop there is real.
+# The dates below are ILLUSTRATIVE ONLY (invented, before any real recording).
+# Put your real ground truth in known_true_positives.local.json next to this
+# file (gitignored), in the same shape:
+#   {"true_positives": {"Shooting Range": ["YYYY-MM-DD", ...]},
+#    "suspected_unreported_stop_dates": ["YYYY-MM-DD", ...]}
 KNOWN_TRUE_POSITIVES = {
     "Shooting Range": [
-        "2026-01-09",  # Jan 9 return — known suspected unreported stop
-        "2026-01-27",  # shooting range stops
-        "2026-01-22",  # shooting range stops
-        "2026-01-20",  # shooting range stops
-        "2026-01-15",  # shooting range stops
-        "2026-01-13",  # shooting range stops
-        "2026-01-08",  # shooting range stops
-        "2026-01-06",  # shooting range stops
+        "2026-01-06",
+        "2026-01-08",
+        "2026-01-13",
+        "2026-01-15",
+        "2026-01-20",
+        "2026-01-22",
+        "2026-01-27",
     ],
 }
+# Trips with a known stop the rider did not log (e.g. a recording left running).
+KNOWN_SUSPECTED_STOP_DATES = ["2026-01-09"]
+
+LOCAL_GROUND_TRUTH = Path(__file__).resolve().parent / "known_true_positives.local.json"
+if LOCAL_GROUND_TRUTH.exists():
+    import json
+    with open(LOCAL_GROUND_TRUTH, encoding="utf-8") as _f:
+        _local = json.load(_f)
+    KNOWN_TRUE_POSITIVES = _local.get("true_positives", KNOWN_TRUE_POSITIVES)
+    KNOWN_SUSPECTED_STOP_DATES = _local.get("suspected_unreported_stop_dates", KNOWN_SUSPECTED_STOP_DATES)
 
 
 def classify_all_trips(
@@ -103,9 +117,9 @@ def is_known_tp(event_time: str, location: str) -> str:
             for d in dates:
                 if d in event_time:
                     return f"KNOWN TP ({known_loc})"
-    # Jan 9 special case
-    if "2026-01-09" in event_time:
-        return "KNOWN TP (Jan 9 suspected unreported stop)"
+    for d in KNOWN_SUSPECTED_STOP_DATES:
+        if d in event_time:
+            return f"KNOWN TP ({d} suspected unreported stop)"
     return "Review needed"
 
 

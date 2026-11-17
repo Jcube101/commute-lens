@@ -211,6 +211,9 @@ data/gpx/
 outputs/
 data/issues/
 
+# Real ground truth for the detector harness (real trip dates) — local only
+src/tests/*.local.json
+
 # Synthetic demo — regenerated from the seed, never committed
 data/demo/gpx/
 data/demo/work/
