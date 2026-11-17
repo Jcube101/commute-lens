@@ -1,9 +1,16 @@
 # commute-lens
 
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+![Python](https://img.shields.io/badge/python-3.10%2B-e85d04)
+![Data](https://img.shields.io/badge/your%20data-stays%20local-e85d04)
+![Demo](https://img.shields.io/badge/demo-100%25%20synthetic-e85d04)
+![Tests](https://img.shields.io/badge/demo%20tests-18%20passing-e85d04)
+![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 > Bengaluru traffic is unpredictable. I built a system to find patterns in it anyway.
+
+![Synthetic demo: a fictional Whitefield to JP Nagar commute on a rainy morning, coloured by median speed, with Silk Board, Iblur and Marathahalli bridge marked](docs/demo-hero.png)
+
+*The demo above is synthetic: four fictional commuters, a hand-set traffic model, real road geometry. No real trips are shown anywhere in this repo. [How the demo works](#demo--four-fictional-commuters).*
 
 commute-lens ingests GPS tracks from OsmAnd, enriches them with weather and fuel data, and surfaces patterns in a daily Bengaluru commute — departure time windows that beat traffic, routes that consistently underperform, stops that inflate your trip timer without you noticing.
 
@@ -139,24 +146,46 @@ Detected stops are matched against named waypoints defined in `config.yaml`. If 
 
 ---
 
-## Demo — synthetic commuter profiles
+## Demo — four fictional commuters
 
-Don't have your own commute data yet? The repo includes a synthetic demo mode with 4 fictional Bengaluru commuter profiles built on real road geometry (via OSRM):
+The real pipeline runs on private data, so the public demo is **entirely synthetic**: four fictional commuters, driven by a hand-set traffic model along real Bengaluru road geometry, then processed by the same parser and clustering code that handle real trips.
 
-| Corridor | Known bottlenecks |
-|---|---|
-| Whitefield → JP Nagar | Marathahalli bridge, Silk Board |
-| Marathahalli → HSR Layout | Iblur junction, Silk Board |
-| Hebbal → Rajajinagar | Hebbal flyover |
-| Electronic City → Jayanagar | Silk Board |
+| Commuter | Morning routes | Named bottlenecks on the way |
+|---|---|---|
+| Whitefield → JP Nagar | 2 | Marathahalli bridge, Iblur, Silk Board |
+| Marathahalli → HSR Layout | 1 | Marathahalli bridge, Iblur |
+| Hebbal → Rajajinagar | 2 | Hebbal flyover |
+| Electronic City → Jayanagar | 2 | Silk Board |
+
+The demo site lets you pick a commuter, a departure window (before 8, 8 to 9, after 9) and the weather (clear or rain). The map shows median speed for every 250 m of road, and the panel shows the typical trip, the bad day (1 in 10), a reliability score, and how many minutes each bottleneck costs.
+
+What the synthetic data shows, for the fictional Whitefield → JP Nagar commuter leaving between 8 and 9:
+
+| | Typical trip | Bad day (1 in 10) | Reliability |
+|---|---|---|---|
+| Clear | 72 min | 79 min | 80 / 100 |
+| Rain | 92 min | 103 min | 76 / 100 |
+
+That gap between the typical trip and the bad day is the point. A live routing app gives one number for right now; this gives the spread.
+
+### How it is built
+
+1. **Routes** — fetched once from the public OSRM demo server and cached in `data/demo/osrm_cache/`. After that the generator is offline.
+2. **Speed model** — time-of-day congestion evaluated at the moment the car reaches each stretch, rain, day-to-day variation, and queues at the named junctions that grow at peak and in rain. Every parameter is hand-set from public knowledge. Nothing is fitted to real trips.
+3. **Synthetic GPX** — 960 OsmAnd-format files (120 working days, two legs, four commuters), byte-reproducible from one seed.
+4. **The real pipeline** — `parser.py` and `cluster.py` run unchanged on those files. All 960 classify cleanly.
+5. **Export** — speeds are measured back from the GPX timestamps, not read from the model. A test checks that every bottleneck the model injected is rediscovered from the tracks.
 
 ```bash
-python src/generate_demo.py
+python src/generate_demo.py all            # regenerate everything (offline, about 7 minutes on a Raspberry Pi 5)
+python -m unittest discover -s tests       # 18 tests, no network
+python3 scripts/build_demo_site.py         # copy the site to ~/sites/commute-lens-demo
+python3 -m http.server 3005 --bind 127.0.0.1 --directory ~/sites/commute-lens-demo
 ```
 
-This generates synthetic GPX files with realistic speed profiles — time-of-day variation, weather impact, and bottleneck slowdowns. Output lands in `data/demo/` (already committed, so you can browse without running anything).
+Committed: the profiles, bottleneck table, route cache, the site (`demo-site/`), its JSON (`data/demo/web/`, 132 KB) and two sample GPX files per commuter. The full GPX set (about 100 MB) is regenerated, not committed. See [data/demo/README.md](data/demo/README.md).
 
-The interactive explorer lets you select a profile, toggle departure window and weather, and see how the bottleneck heatmap and reliability scores change. This is distributional intelligence over time — what Google Maps cannot tell you.
+Rainy mornings are deliberately over-sampled so every combination has at least 16 trips. That is a sampling choice, not a claim about Bengaluru's weather.
 
 > The project gets more useful the longer it runs. Real data improves the analysis over time — 10 trips give you a heatmap, 40 give you patterns, 200 give you predictions. Rare for a portfolio project.
 
@@ -164,7 +193,9 @@ The interactive explorer lets you select a profile, toggle departure window and 
 
 ## Data privacy
 
-`config.yaml`, `data/gpx/`, and `outputs/` are all gitignored. Your coordinates, routes, waypoints, and sheet URL never leave your machine. The portfolio demo uses only synthetic data on public road geometry — no personal locations are ever published.
+`config.yaml`, `data/gpx/`, and `outputs/` are all gitignored. Your coordinates, routes, waypoints, and sheet URL never leave your machine.
+
+The demo is kept apart from all of that by construction: the demo code raises an error if it tries to open any of those paths, the site is assembled only from git-tracked files into a directory outside the repo, and a local-only leak check (`src/demo_leak_check.py`) compares everything publishable against the real anchors before it is committed.
 
 ---
 
@@ -174,7 +205,7 @@ The interactive explorer lets you select a profile, toggle departure window and 
 - **Phase 2** (complete): Weather enrichment, sheet join, petrol price, Bluelink daily aggregates, walk detection, full pipeline
 - **Phase 3** (complete): Route clustering (DBSCAN), speed heatmap (Folium + CartoDB Positron), analytics dashboard (Plotly)
 - **Infrastructure — Track A** (complete): real pipeline migrated to jobpi (Raspberry Pi), manual SSH trigger, nothing exposed publicly
-- **Phase 4 — Track B**: synthetic demo mode (OSRM + MapLibre GL JS), interactive portfolio frontend, hosted publicly at `commute.job-joseph.com`
+- **Phase 4 — Track B** (built, not yet hosted): synthetic demo generator, real parser and clustering run on synthetic trips, MapLibre GL JS demo site. Public hosting at `commute.job-joseph.com` is the remaining step
 - **Phase 5**: Junction bottleneck ranking, day-of-week variance, seasonal patterns
 - **Phase 6**: Predictive departure model, commute cost calculator, city-level traffic intelligence
 

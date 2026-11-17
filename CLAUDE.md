@@ -163,9 +163,20 @@ commute-lens/
     weather.py               <- Open-Meteo fetch by lat/lon/datetime with local cache
     cluster.py               <- DBSCAN route clustering by path similarity, Nominatim labels
     analysis.py              <- generate_heatmap() and generate_dashboard()
-    generate_demo.py         <- generates synthetic GPX files for portfolio demo mode
+    generate_demo.py         <- SYNTHETIC demo CLI: routes | gpx | pipeline | export | all
+    demo_common.py           <- demo paths, privacy guard (blocks config.yaml, data/gpx/, outputs/), polite HTTP
+    demo_routes.py           <- OSRM fetch + cache, route objects, bottleneck matching
+    demo_speed_model.py      <- hand-set traffic model (time of day, weather, named bottlenecks)
+    demo_gpx.py              <- schedule + OsmAnd-format synthetic GPX writer
+    demo_pipeline.py         <- runs the real parser.py + cluster.py on synthetic GPX (never imports main.py)
+    demo_export.py           <- per-segment speeds, reliability stats, hotspots -> data/demo/web/*.json
+    demo_leak_check.py       <- LOCAL-ONLY leak check; the only demo script that reads config.yaml
     main.py                  <- "Go" button. Run: python src/main.py
-  data/demo/                 <- synthetic commuter data for portfolio (committed to GitHub)
+  data/demo/                 <- synthetic demo: profiles, bottlenecks, OSRM cache, web JSON, samples (committed); gpx/ and work/ gitignored
+  demo-site/                 <- static demo site (vanilla JS + vendored MapLibre). Not `site/` — the stock .gitignore ignores /site
+  scripts/build_demo_site.py <- copies only git-tracked site files to ~/sites/commute-lens-demo (outside the repo)
+  tests/test_demo.py         <- 18 unittest tests for the demo (python -m unittest discover -s tests)
+  docs/demo-hero.png         <- README hero screenshot of the synthetic demo
   config.example.yaml        <- placeholder template (committed)
   config.yaml                <- real coordinates and settings (gitignored)
   requirements.txt
@@ -356,24 +367,22 @@ Trips ending 150m–800m from OFFICE (outside anchor radius but plausibly office
 - [x] Tortuosity detection: tested and parked — GPS jitter at traffic signals indistinguishable from walking at OsmAnd's 5-6s logging interval. Revisit in Phase 5
 - [x] Pipeline migrated to jobpi (2026-08-09): repo cloned, venv + requirements installed, config.yaml + 133 GPX files copied via scp, full 7-step pipeline verified end-to-end (77 trips, weather/sheet/petrol/clustering all working, Bluelink degraded gracefully as expected). Manual SSH trigger preserved, nothing exposed publicly. Windows copy left in place for now (retire once Pi run is confirmed stable over a few weeks)
 
+### Done (Phase 4 — built 2026-11-17, not yet hosted)
+- [x] Synthetic demo generator: 4 fictional commuters (Whitefield -> JP Nagar, Marathahalli -> HSR Layout, Hebbal -> Rajajinagar, Electronic City -> Jayanagar), 120 working days x 2 legs = 960 OsmAnd-format GPX, byte-reproducible from the seed in `data/demo/profiles.yaml`
+- [x] OSRM routes fetched once and cached (10 files). Whitefield route B uses a public via-point at Gunjur (the Varthur / Sarjapur Road way that skips the Marathahalli bridge); Marathahalli -> HSR is single-route
+- [x] Speed model is hand-set from public knowledge, never fitted to real trips. It produces no stops, dwells or walking-speed points at all
+- [x] Real `parser.py` + `cluster.py` run unchanged on the synthetic GPX: 960 classified, 0 discarded, 0 flagged. No existing src module was modified; the dummy mall anchor is config-only (0, 0 with a 1 m radius)
+- [x] `demo_export.py` measures segment speeds from GPX timestamps; a test confirms all 9 injected route x bottleneck pairs are rediscovered
+- [x] Demo site in `demo-site/` (morning leg only, no build step), previewed over an SSH tunnel on 127.0.0.1:3005
+- [x] **Leak rules (set by the user 2026-11-17):** demo endpoints at least 2 km from any real anchor or waypoint; no synthetic stop, dwell or walk within 1 km of one; both hard fails. Route geometry merely passing through an anchor radius is allowed and only counted. The check prints counts only, never which anchor. Run `python src/demo_leak_check.py --include-generated` before committing demo data
+- [x] README polished with hero screenshot and orange badges
+- [ ] **Not done:** Phase 5 hosting (nginx vhost on 127.0.0.1:3005, tunnel ingress above the wildcard, single batched cloudflared restart on the user's explicit go)
+
 ### To Do
 
-#### Phase 4 — Demo mode and portfolio (after ~40 real trips)
-- [ ] generate_demo.py — synthetic GPX generator using OSRM road geometry for 4 fictional Bengaluru commuters:
-  - Whitefield -> JP Nagar
-  - Marathahalli -> HSR Layout
-  - Hebbal -> Rajajinagar
-  - Electronic City -> Jayanagar
-- [ ] Realistic speed profiles per segment: time-of-day and weather as inputs, known Bengaluru bottlenecks baked in (Silk Board, Iblur, Marathahalli bridge, Hebbal flyover)
-- [ ] data/demo/ folder with pre-computed synthetic outputs (committed to GitHub)
-- [ ] Portfolio frontend — MapLibre GL JS + OpenFreeMap tiles, interactive commuter profile explorer:
-  - Select commuter profile
-  - Toggle departure time window (before 8am / 8-9am / after 9am)
-  - Toggle weather (clear / rain)
-  - See bottleneck heatmap update
-  - See reliability score (variance, not just average) per route
-  - Key insight: distributional patterns over time, not real-time routing
-- [ ] README.md — bold, personality-first, #e85d04 orange, shields.io badges, heatmap as hero visual
+#### Phase 4 — remaining
+- [ ] Host the demo at commute.job-joseph.com (see the "Not done" item above and ROADMAP.md)
+- [ ] Evening-leg view in the demo site (both legs are already generated)
 - [ ] Portfolio page on job-joseph.com (Lovable prompt)
 - [ ] Add to CV
 

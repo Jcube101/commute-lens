@@ -83,41 +83,41 @@ Hyundai's India Bluelink signin endpoint now returns `{"step": 5, "upgrade": fal
 
 ---
 
-## Phase 4 — Demo mode and portfolio (Track B) (target of 40 full trips reached — ready to start)
+## Phase 4 — Demo mode and portfolio (Track B) (built 2026-11-17, not yet hosted)
 
 **Goal:** Make this presentable as a portfolio project without exposing personal location data. Public target: `commute.job-joseph.com`, hosted on jobpi via Cloudflare Tunnel — serving only synthetic demo output, never the real pipeline from Track A above.
 
-**Status:** 59 full commute trips as of 2026-08-09 — past the 40-trip threshold set for this phase. None of the work below has started yet (no `generate_demo.py`, no `data/demo/`, no frontend).
+**Status:** Generator, real-pipeline run, web export, demo site and README are built and committed on the `phase4-demo` branch (2026-11-17). 960 synthetic trips, 18 tests passing, leak check passing. Hosting is the remaining step. The frontend lives in `demo-site/` and `scripts/build_demo_site.py` assembles the served directory from git-tracked files only.
 
 ### Synthetic demo mode (`generate_demo.py`)
 
-- [ ] `generate_demo.py` — synthetic GPX generator using OSRM road geometry for 4 fictional Bengaluru commuters:
+- [x] `generate_demo.py` — synthetic GPX generator using OSRM road geometry for 4 fictional Bengaluru commuters:
   - Whitefield → JP Nagar
   - Marathahalli → HSR Layout
   - Hebbal → Rajajinagar
   - Electronic City → Jayanagar
-- [ ] Realistic speed profiles per segment: time-of-day and weather as inputs
-- [ ] Known Bengaluru bottlenecks baked in: Silk Board, Iblur, Marathahalli bridge, Hebbal flyover
-- [ ] `data/demo/` — committed: profiles, bottleneck table, seed, OSRM route cache, compact web JSON (`data/demo/web/`), 1–2 sample GPX per profile. **Not committed:** bulk synthetic GPX (`data/demo/gpx/`) and per-profile intermediate CSVs (`data/demo/work/`) — byte-reproducible from the seed, gitignored
-- [ ] Demo anchors live in `data/demo/profiles.yaml` (public, fictional coordinates only — no real locations)
-- [ ] Synthetic GPX runs through the real `parser.py` + `cluster.py` via a separate demo runner; `main.py` and `analysis.py` are bypassed and no existing `src/` module is modified. Speed-model parameters are hand-set from public knowledge, never fitted to real trip data
+- [x] Realistic speed profiles per segment: time-of-day and weather as inputs
+- [x] Known Bengaluru bottlenecks baked in: Silk Board, Iblur, Marathahalli bridge, Hebbal flyover
+- [x] `data/demo/` — committed: profiles, bottleneck table, seed, OSRM route cache, compact web JSON (`data/demo/web/`), 1–2 sample GPX per profile. **Not committed:** bulk synthetic GPX (`data/demo/gpx/`) and per-profile intermediate CSVs (`data/demo/work/`) — byte-reproducible from the seed, gitignored
+- [x] Demo anchors live in `data/demo/profiles.yaml` (public, fictional coordinates only — no real locations)
+- [x] Synthetic GPX runs through the real `parser.py` + `cluster.py` via a separate demo runner; `main.py` and `analysis.py` are bypassed and no existing `src/` module is modified. Speed-model parameters are hand-set from public knowledge, never fitted to real trip data
 
 ### Portfolio frontend
 
-- [ ] MapLibre GL JS + OpenFreeMap tiles — interactive commuter profile explorer
+- [x] MapLibre GL JS + OpenFreeMap tiles — interactive commuter profile explorer
   - Select commuter profile (4 corridors)
   - Toggle departure time window (before 8am / 8-9am / after 9am)
   - Toggle weather (clear / rain)
   - See bottleneck heatmap update per selection
   - See reliability score (variance, not just average) per route
-- [ ] Key narrative: distributional patterns over time, not real-time routing — what Google Maps cannot tell you
-- [ ] v1 UI covers the morning leg only (the departure windows are morning windows); both legs are generated, evening windows are a later add-on
-- [ ] No build step — vanilla JS + pinned MapLibre, so the Pi needs no Node
-- [ ] Pre-launch preview is via SSH tunnel only: a temporary static server bound to `127.0.0.1:3005` on the Pi, viewed from Windows with `ssh -L 3005:127.0.0.1:3005 jcube@192.168.1.63` → `http://localhost:3005`. Nothing is ever bound to the LAN, so there is nothing to remove at go-live beyond stopping the temporary server
+- [x] Key narrative: distributional patterns over time, not real-time routing — what Google Maps cannot tell you
+- [x] v1 UI covers the morning leg only (the departure windows are morning windows); both legs are generated, evening windows are a later add-on
+- [x] No build step — vanilla JS + pinned MapLibre, so the Pi needs no Node
+- [x] Pre-launch preview is via SSH tunnel only: a temporary static server bound to `127.0.0.1:3005` on the Pi, viewed from Windows with `ssh -L 3005:127.0.0.1:3005 jcube@192.168.1.63` → `http://localhost:3005`. Nothing is ever bound to the LAN, so there is nothing to remove at go-live beyond stopping the temporary server
 
 ### Portfolio polish
 
-- [ ] `README.md` — bold, personality-first, #e85d04 orange, shields.io badges, heatmap as hero visual
+- [x] `README.md` — #e85d04 orange badges, synthetic demo screenshot as hero visual
 - [ ] Serve the demo output from jobpi at `commute.job-joseph.com` — nginx static vhost on `127.0.0.1:3005` (reserved in dev-meta PORTS.md; no systemd unit needed), serving an exported directory outside the repo that contains only tracked files. Cloudflare Tunnel ingress entry goes above the `*.job-joseph.com` wildcard. All tunnel config changes are batched into a single `cloudflared` restart, done only on an explicit go (it briefly drops every tunnelled hostname, including the family calendar)
 - [ ] Portfolio page on job-joseph.com (Lovable prompt)
 - [ ] Add to CV alongside other projects
