@@ -87,7 +87,7 @@ Hyundai's India Bluelink signin endpoint now returns `{"step": 5, "upgrade": fal
 
 **Goal:** Make this presentable as a portfolio project without exposing personal location data. Public target: `commute.job-joseph.com`, hosted on jobpi via Cloudflare Tunnel — serving only synthetic demo output, never the real pipeline from Track A above.
 
-**Status:** Generator, real-pipeline run, web export, demo site and README are built and committed on the `phase4-demo` branch (2026-11-17). 960 synthetic trips, 18 tests passing, leak check passing. Hosting is the remaining step. The frontend lives in `demo-site/` and `scripts/build_demo_site.py` assembles the served directory from git-tracked files only.
+**Status:** Generator, real-pipeline run, web export, demo site and README are built and committed on the `phase4-demo` branch (2026-11-17). 960 synthetic trips, 20 tests passing, leak check passing. Hosting is the remaining step. The frontend lives in `demo-site/` and `scripts/build_demo_site.py` assembles the served directory from git-tracked files only.
 
 ### Synthetic demo mode (`generate_demo.py`)
 

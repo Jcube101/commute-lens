@@ -70,6 +70,14 @@ class LeakCheckHelpers(unittest.TestCase):
         texts = [t.lower() for t in office_zip_texts(buf.getvalue())]
         self.assertTrue(any("example plaza & co" in t for t in texts))
 
+    def test_via_points_are_checked_like_endpoints(self):
+        from demo_leak_check import demo_points
+        cfg = load_profiles()
+        names = [name for name, _, _ in demo_points(cfg)]
+        vias = sum(len(p.get("via") or {}) for p in cfg["profiles"])
+        self.assertEqual(len(names), 2 * len(cfg["profiles"]) + vias)
+        self.assertTrue(any(" via " in n for n in names))
+
 
 class RealPipelineUntouched(unittest.TestCase):
     def test_no_diff_in_real_pipeline_modules(self):

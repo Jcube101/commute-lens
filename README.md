@@ -3,7 +3,7 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-e85d04)
 ![Data](https://img.shields.io/badge/your%20data-stays%20local-e85d04)
 ![Demo](https://img.shields.io/badge/demo-100%25%20synthetic-e85d04)
-![Tests](https://img.shields.io/badge/demo%20tests-18%20passing-e85d04)
+![Tests](https://img.shields.io/badge/demo%20tests-20%20passing-e85d04)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 > Bengaluru traffic is unpredictable. I built a system to find patterns in it anyway.
@@ -178,7 +178,7 @@ That gap between the typical trip and the bad day is the point. A live routing a
 
 ```bash
 python src/generate_demo.py all            # regenerate everything (offline, about 7 minutes on a Raspberry Pi 5)
-python -m unittest discover -s tests       # 18 tests, no network
+python -m unittest discover -s tests       # 20 tests, no network
 python3 scripts/build_demo_site.py         # copy the site to ~/sites/commute-lens-demo
 python3 -m http.server 3005 --bind 127.0.0.1 --directory ~/sites/commute-lens-demo
 ```

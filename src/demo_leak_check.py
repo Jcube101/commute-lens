@@ -6,7 +6,8 @@ anything and prints only PASS/FAIL, counts and file names — never a
 coordinate, an anchor name or a matched string.
 
 Hard failures:
-  1. a demo commuter endpoint closer than 2 km to a real anchor or waypoint
+  1. a demo commuter endpoint or via-point closer than 2 km to a real anchor
+     or waypoint
   2. a synthetic stop, dwell or walk-speed point closer than 1 km to one
      (any GPX point below walking speed, or any logging gap of 20 s or more)
   3. the real mall name, sheet URL / sheet id, Bluelink username or password
@@ -119,10 +120,15 @@ def office_zip_texts(raw: bytes) -> List[str]:
 
 
 def demo_points(demo: dict) -> Iterator[Tuple[str, float, float]]:
-    """Every deliberately chosen demo coordinate (endpoints)."""
+    """Every deliberately chosen demo coordinate: endpoints and via-points."""
     for prof in demo.get("profiles", []):
         for key in ("home", "office"):
             yield f"{prof['id']} {key}", float(prof[key]["lat"]), float(prof[key]["lon"])
+        via = prof.get("via") or {}
+        items = via.items() if isinstance(via, dict) else enumerate(via)
+        for leg, v in items:
+            for i, p in enumerate(v if isinstance(v, list) else [v]):
+                yield f"{prof['id']} via {leg}" + (f" {i}" if i else ""), float(p["lat"]), float(p["lon"])
 
 
 def _coords_in(text: str) -> List[Tuple[float, float]]:
