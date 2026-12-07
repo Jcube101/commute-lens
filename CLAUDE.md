@@ -37,7 +37,7 @@ Designed as a public GitHub project and portfolio piece.
 - **GPX sync is manual** — user copies from G:\My Drive\Miscellaneous\GPX to data/gpx/ before running pipeline
 - **Sheet is read-only** — pipeline never writes to it. View-only link is correct and intentional
 - **Bluelink API**: tested 2026-04-21. Per-trip mileage NOT available from India API — cannot replace manual sheet entry. But daily aggregates (distance, drive time, idle time, avg/max speed, trip count) work and are fetched on every pipeline run via `bluelink.py`. See findings below
-- **Bluelink login broke 2026-08-09** — Hyundai's India signin endpoint now returns `{"step": 5, "upgrade": false}` instead of a `redirectUrl`. Confirmed on both the pinned library version (4.10.3) and the latest (4.23.0) — not a library-version issue, root cause is server-side. Pipeline degrades gracefully (Bluelink step just gets skipped). GitHub issue drafted at `data/issues/bluelink_github_issue.md` (gitignored) for the user to file upstream
+- **Bluelink login broke 2026-08-09, fixed 2026-12-08** — `{"step": 5}` from the India signin endpoint is a password-change prompt on the account, not a code or library fault. Changing the password and updating `config.yaml` restored login with no code change. See the notes below
 - **`data/issues/` added and gitignored** — scratch folder for draft notes (e.g. upstream bug reports) that shouldn't be committed to the repo
 - **Pipeline migrated to jobpi (2026-08-09)** — the real pipeline (parser, weather, Bluelink, clustering, heatmap/dashboard generation) now runs on the Raspberry Pi at `~/projects/commute-lens` instead of Windows. Trigger stays manual: SSH into the Pi and run `python src/main.py` — no systemd timer, no cron, preserving the original "deliberate Go trigger" decision, just on different hardware. GPX sync stays the same manual OsmAnd -> Google Drive -> local step, except the local machine is now the Pi: `config.yaml` and `data/gpx/` are pushed to the Pi via `scp` from Windows (not committed — both remain gitignored on the Pi copy too). Nothing about this migration exposes anything publicly — no Cloudflare Tunnel entry, no subdomain, reachable only via SSH on the LAN/Tailscale, consistent with the privacy-first portfolio strategy below. The public `commute.job-joseph.com` subdomain (when built) will serve only the synthetic demo (Phase 4), never this real pipeline's output
 - **jobpi's LAN IP is 192.168.1.63, router-reserved (permanent as of 2026-11-17)** — it previously drifted under DHCP (192.168.1.199 → 192.168.1.63), but the router now reserves .63 for the Pi. Tailscale address remains the fallback when off the LAN
@@ -48,7 +48,7 @@ Designed as a public GitHub project and portfolio piece.
 - Login and vehicle discovery: VIN, model, registration date confirmed
 - Monthly aggregates: total drive time, idle time, distance, avg speed, max speed, plus list of days with trip counts
 - Per-trip data: start/end timestamps (YYYYMMDDHHmmSS format), start/end lat/lon coordinates
-- History depth: Jan 2026 – present (4 months). Dec 2025 and earlier returns empty — either server retention limit or Bluelink activation date
+- History depth: looks like a rolling window of about 4 calendar months. In April 2026 only Jan–Apr had data; on 2026-12-08 Sep–Dec had data and Jan–Aug returned nothing. Inferred from those two checks, not documented by Hyundai. **Run the pipeline at least every three months**, or days age off before they are saved
 
 **What does NOT work:**
 - **No per-trip mileage (km/l)** — the field we needed to replace manual sheet entry. India API does not return fuel efficiency data at any granularity
@@ -69,11 +69,22 @@ tripDrvTime (min), tripIdleTime (min), tripDist (km), tripAvgSpeed (km/h), tripM
 
 **Verdict:** Cannot replace manual mileage column, but daily aggregates are useful supplementary data. `bluelink.py` runs on every `python src/main.py` execution, fetches last 4 months of daily aggregates via raw `_get_trip_info()`, and upserts to `outputs/bluelink_daily.csv` keyed on date. Pipeline continues gracefully if Bluelink is unavailable — fetch errors are logged and skipped
 
-### Bluelink login failure (2026-08-09)
+### Bluelink login failure (2026-08-09, fixed 2026-12-08)
 
-Login started failing with a generic `AuthenticationError("Login Failed")`. Debug logging traced it to `KiaUvoApiIN._get_authorization_code_with_redirect_url`: the `/api/v1/user/signin` POST now returns `{"step": 5, "upgrade": false}` instead of the `redirectUrl` the library expects — a `KeyError` gets swallowed by a broad `except Exception` and re-raised as the generic message.
+**Symptom:** a generic `AuthenticationError("Login Failed")`. The `/api/v1/user/signin` POST returns `{"step": 5, "upgrade": false}` instead of the `redirectUrl` the library expects, and the resulting `KeyError` is swallowed by a broad `except Exception`. Library versions 4.10.3, 4.23.0, 4.26.1 and 5.5.0 all failed the same way.
 
-Tested against both the pinned version (4.10.3) and the latest release (4.23.0) in an isolated venv — identical failure on both, so upgrading does not fix it. This looks like Hyundai's India Bluelink backend now requiring an extra verification step (OTP, forced T&C re-acceptance, or similar) that neither library version implements for the India region. Not fixable in our own code — needs to be cleared via the official Bluelink app/website, or a library fix from upstream once someone figures out what step 5 expects. Issue draft ready at `data/issues/bluelink_github_issue.md`.
+**Cause:** the account was being sent to the "new password" page. In the India web login script, `toStep()` maps step 5 to `/newpassword`. Other step values are other account actions (e.g. 4 = re-accept terms, 9 = account blocked); the library's `HyundaiBlueLinkApiBR.py` (5.5.0) lists them.
+
+**Fix (if it comes back):**
+1. Open this sign-in link in a browser and log in:
+   `https://prd.in-ccapi.hyundai.connected-car.io:8080/api/v1/user/oauth2/authorize?response_type=code&client_id=e5b3f6d0-7f83-43c9-aff3-a254db7af368&redirect_uri=https://prd.in-ccapi.hyundai.connected-car.io:8080/api/v1/user/oauth2/redirect&state=test&lang=en`
+2. Set a new password at the prompt. Landing on an `/oauth2/redirect?code=...` URL means it worked; the code is not needed
+3. Update `bluelink.password` in `config.yaml` on the Pi
+4. Run the pipeline — step 2 should report a day count
+
+The `client_id` is the app's public ID as shipped in the library, not a personal value. The password page also has a "Change later" button, which was not tried. Whether the prompt recurs on a schedule is unknown.
+
+Reported upstream as Hyundai-Kia-Connect/hyundai_kia_connect_api#1271, which was auto-closed as stale before the cause was known. The Pi's `outputs/bluelink_daily.csv` starts at 2026-09-01; earlier daily aggregates were not recovered.
 
 ### Commute structure
 - User parks at a **nearby mall** most days — avoids traffic U-turn, saves ~15 mins
@@ -408,7 +419,7 @@ Trips ending 150m–800m from OFFICE (outside anchor radius but plausibly office
 ## Data Sources
 - OsmAnd GPX: personal GPS recordings
 - Open-Meteo: free, no API key, forecast API (<90 days) + archive API (older) for weather by lat/lon
-- Hyundai Bluelink: daily trip aggregates via `hyundai_kia_connect_api` (region=6 India). Optional — pipeline runs without it. **Login broken as of 2026-08-09** — see Bluelink login failure notes above
+- Hyundai Bluelink: daily trip aggregates via `hyundai_kia_connect_api` (region=6 India). Optional — pipeline runs without it. Server history appears to cover only about 4 months. On "Login Failed", see the Bluelink login failure notes above
 - OSRM (router.project-osrm.org): free routing API on OpenStreetMap for demo road geometry
 - OpenFreeMap tiles: free map tiles for portfolio frontend
 - Google Sheet CSV: personal sidecar log, fetched fresh each pipeline run

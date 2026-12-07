@@ -276,19 +276,21 @@ With a paused recording, the gap between the last pre-stop point and the first p
 
 **Library bug encountered:** `update_day_trip_info()` crashes with `AttributeError: 'NoneType' object has no attribute 'hhmmss'`. The India API returns trip entries without the `tripTime` field that the library unconditionally accesses. The raw JSON via `_get_trip_info(token, vehicle, date_string, 1)` works fine and is how I extracted the per-trip fields.
 
-**History depth:** Only Jan 2026 – present (~4 months back from April 2026). Dec 2025 and earlier returns empty responses despite the car being registered Dec 2024. Either the India server has a short retention window or Bluelink was not activated until Jan 2026.
+**History depth:** Only Jan 2026 – present (~4 months back from April 2026). Dec 2025 and earlier returns empty responses despite the car being registered Dec 2024. At the time it was unclear whether the India server has a short retention window or Bluelink was not activated until Jan 2026. A second check on 2026-12-08 (Sep–Dec had data, Jan–Aug returned nothing) points to a rolling window of about four calendar months. If you want the history, save it before it ages off.
 
 ---
 
-## Bluelink India login broke server-side — confirmed not a library version problem
+## Bluelink India login "step 5" was a password-change prompt
 
 **What happened (2026-08-09):** Bluelink fetches started failing with a generic `AuthenticationError("Login Failed")`, despite unchanged credentials and a working account (last confirmed working April 2026).
 
-**How I isolated it:** Enabled `logging.basicConfig(level=logging.DEBUG)` and traced the failure to `KiaUvoApiIN._get_authorization_code_with_redirect_url`. The `/api/v1/user/signin` POST, which the library expects to return `{"redirectUrl": "..."}`, now returns `{"step": 5, "upgrade": false}` instead. The code does `urlparse(response["redirectUrl"])` unconditionally, so this throws a `KeyError` that gets swallowed by a broad `except Exception` in `login()` and re-raised as the unhelpful generic message.
+**How I isolated it:** Enabled `logging.basicConfig(level=logging.DEBUG)` and traced the failure to `KiaUvoApiIN._get_authorization_code_with_redirect_url`. The `/api/v1/user/signin` POST, which the library expects to return `{"redirectUrl": "..."}`, was returning `{"step": 5, "upgrade": false}` instead. The code does `urlparse(response["redirectUrl"])` unconditionally, so this throws a `KeyError` that gets swallowed by a broad `except Exception` in `login()` and re-raised as the unhelpful generic message.
 
-**Why I ruled out a library bug:** Before assuming this needed a code fix, I tested the exact same login against the latest published version (4.23.0, vs. the pinned 4.10.3) in an isolated venv — installed cleanly, same `{"step": 5, ...}` response, same failure. If it were a library regression, upgrading would have been the fix; since it wasn't, the change must be server-side on Hyundai's end (most likely a new mandatory verification step for India accounts that no released library version implements).
+**Why I ruled out a library bug:** Before assuming this needed a code fix, I tested the exact same login against the latest published version (4.23.0, vs. the pinned 4.10.3) in an isolated venv — installed cleanly, same `{"step": 5, ...}` response, same failure. If it were a library regression, upgrading would have been the fix; since it wasn't, the change had to be on Hyundai's end. I concluded it could not be fixed from our side, which turned out to be wrong.
 
-**Lesson:** when an unofficial API wrapper starts failing, testing against `pip install --upgrade` in an isolated venv (never touch the working environment directly) is a fast way to rule out "already fixed upstream" before spending time on root-causing further. It took under 10 minutes and definitively separated "our pinned version is stale" from "the world changed under us."
+**What it actually was (found 2026-12-08):** The library's Brazil client (`HyundaiBlueLinkApiBR.py`, 5.5.0) maps signin step numbers to account actions. India's own web login script confirmed it for this region: `toStep()` sends step 5 to `/newpassword`. Changing the password through the web sign-in page and updating `config.yaml` restored login with no code change.
+
+**Lesson:** when an unofficial API wrapper starts failing, testing against `pip install --upgrade` in an isolated venv (never touch the working environment directly) is a fast way to rule out "already fixed upstream". It only rules out the library, though. An undocumented response from a vendor API is often decoded in the vendor's own web client, so read that before deciding something is out of your hands.
 
 ---
 

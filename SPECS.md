@@ -320,11 +320,11 @@ OFFICE coordinates are used as the weather fetch location (commute destination a
 | `max_speed_kmh` | int | Max speed reached |
 | `trip_count` | int | Number of individual trips |
 
-**Lookback:** current month + previous 3 months. History available from Jan 2026.
+**Lookback:** current month + previous 3 months. The server appears to keep only about that much (inferred from checks in April and December 2026), so run the pipeline at least every three months.
 
 **Failure mode:** if Bluelink login or fetch fails for any reason, the error is logged and the pipeline continues. Bluelink is supplementary data — never blocks the pipeline.
 
-**Known issue (2026-08-09):** login currently fails on the India region. Hyundai's `/api/v1/user/signin` endpoint returns `{"step": 5, "upgrade": false}` instead of the `redirectUrl` the library expects, which surfaces as a generic `AuthenticationError("Login Failed")`. Confirmed on both `hyundai_kia_connect_api` 4.10.3 and 4.23.0 — not fixed by upgrading. Root cause is server-side (likely a new mandatory verification step for India accounts); see `data/issues/bluelink_github_issue.md` for the upstream bug report draft.
+**"Login Failed" with `{"step": 5}`:** the account is being asked to change its password. Hyundai's `/api/v1/user/signin` endpoint returns that instead of the `redirectUrl` the library expects, which surfaces as a generic `AuthenticationError("Login Failed")`. Change the password through the web sign-in page and update `config.yaml`; upgrading the library does not help. The link and steps are in CLAUDE.md under "Bluelink login failure".
 
 ---
 

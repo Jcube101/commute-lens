@@ -64,9 +64,9 @@
 - [x] Deleted redundant malformed GPX file (`2026-04-18_20-52_Sat.gpx`) — a truncated duplicate fully covered by `2026-04-18_20-52_Sat_2.gpx`
 - [x] Current counts (2026-08-09): 133 GPX files, 77 classified trips (59 full + 18 partial), 3 flagged
 
-### Bluelink login broken (2026-08-09)
+### Bluelink login (broke 2026-08-09, fixed 2026-12-08)
 
-Hyundai's India Bluelink signin endpoint now returns `{"step": 5, "upgrade": false}` instead of a `redirectUrl`, failing login with a generic `AuthenticationError`. Confirmed on both the pinned (4.10.3) and latest (4.23.0) `hyundai_kia_connect_api` versions — not a library-version problem, root cause is server-side (likely a new mandatory verification step). Pipeline continues to degrade gracefully without it. Upstream bug report drafted at `data/issues/bluelink_github_issue.md` (gitignored).
+`{"step": 5, "upgrade": false}` from Hyundai's India signin endpoint turned out to be a password-change prompt on the account. Changing the password restored login with no code change; the steps are in CLAUDE.md. Server history appears to cover only about four months, so run the pipeline at least every three months.
 
 ---
 
@@ -76,7 +76,7 @@ Hyundai's India Bluelink signin endpoint now returns `{"step": 5, "upgrade": fal
 
 - [x] Repo cloned to `~/projects/commute-lens` on jobpi, venv created, all requirements installed
 - [x] `config.yaml` (real coordinates/credentials) and all 133 GPX files copied to the Pi via `scp`
-- [x] Full 7-step pipeline verified end-to-end on the Pi (77 trips: weather, sheet join, petrol lookup, clustering, heatmap/dashboard generation all working; Bluelink failed with the same known upstream "Login Failed" issue and degraded gracefully as designed)
+- [x] Full 7-step pipeline verified end-to-end on the Pi (77 trips: weather, sheet join, petrol lookup, clustering, heatmap/dashboard generation all working; Bluelink login was failing at the time and degraded gracefully as designed)
 - [x] Manual SSH trigger preserved — `ssh` in and run `python src/main.py` by hand, no systemd timer or cron, same "deliberate Go" decision as on Windows
 - [x] Nothing exposed publicly — no Cloudflare Tunnel entry, no subdomain; reachable only via SSH on the LAN/Tailscale
 - [ ] Retire the Windows copy of the pipeline once the Pi has run stably for a few weeks
