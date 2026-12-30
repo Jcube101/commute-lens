@@ -20,6 +20,7 @@ from demo_common import PrivacyGuardError, install_privacy_guard, is_forbidden, 
 
 install_privacy_guard()
 
+from demo_export import percentile  # noqa: E402
 from demo_gpx import build_schedule, cell_counts, generate_profile  # noqa: E402
 from demo_routes import load_routes  # noqa: E402
 from parser import parse_gpx  # noqa: E402
@@ -181,6 +182,41 @@ class WebExport(unittest.TestCase):
                     self.assertGreaterEqual(cell["n"], 15, f"{d['id']} {w['id']} {x['id']}")
                     self.assertLessEqual(cell["p10"], cell["p50"])
                     self.assertLessEqual(cell["p50"], cell["p90"])
+
+    def test_listed_mornings_agree_with_the_figures(self):
+        for d in self.profiles:
+            for key, cell in d["cells"].items():
+                where = f"{d['id']} {key}"
+                mins = [m[0] for m in cell["mornings"]]
+                self.assertEqual(mins, sorted(mins), where)
+                self.assertEqual(len(mins), cell["n"], where)
+                for q, name in ((0.1, "p10"), (0.5, "p50"), (0.9, "p90")):
+                    self.assertAlmostEqual(percentile(mins, q), cell[name], delta=0.06, msg=f"{where} {name}")
+                for rid, rc in cell["routes"].items():
+                    self.assertEqual(sum(1 for m in cell["mornings"] if m[1] == rid), rc["n"], where)
+
+    def test_junction_figures(self):
+        """Run-up figures exist for every injected junction, and queues take more time than road."""
+        for d in self.profiles:
+            for route in d["routes"]:
+                where = f"{d['id']} route {route['id']}"
+                names = [j["name"] for j in route["junctions"]]
+                self.assertEqual(sorted(names), sorted(route["injected"]), where)
+                if not names:
+                    self.assertIsNone(route["queue"], where)
+                else:
+                    q = route["queue"]
+                    self.assertEqual(q["junctions"], len(names), where)
+                    self.assertEqual(q["n"], route["n"], where)
+                    self.assertTrue(0 < q["road_share"] < q["trip_share"] < 1, f"{where}: {q}")
+                self.assertTrue(0 <= route["rain_slower_share"] <= 1, where)
+                for key, cell in d["cells"].items():
+                    rc = cell["routes"].get(route["id"])
+                    if not rc or not names:
+                        continue
+                    self.assertEqual(len(rc["junctions"]), len(names), f"{where} {key}")
+                    for j in rc["junctions"]:
+                        self.assertLessEqual(j["p50"], j["p90"], f"{where} {key}")
 
     def test_rain_is_slower_and_less_reliable(self):
         for d in self.profiles:
