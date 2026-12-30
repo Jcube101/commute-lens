@@ -87,7 +87,7 @@
 
 **Goal:** Make this presentable as a portfolio project without exposing personal location data. Public target: `commute.job-joseph.com`, hosted on jobpi via Cloudflare Tunnel — serving only synthetic demo output, never the real pipeline from Track A above.
 
-**Status:** Generator, real-pipeline run, web export, demo site and README are built and committed on the `phase4-demo` branch (2026-11-17). 960 synthetic trips, 20 tests passing, leak check passing. Hosting is the remaining step. The frontend lives in `demo-site/` and `scripts/build_demo_site.py` assembles the served directory from git-tracked files only.
+**Status:** Generator, real-pipeline run, web export, demo site and README are built (2026-11-17), and the site was redesigned (2026-12-31). 960 synthetic trips, 28 tests passing, leak check passing. Hosting is the remaining step. The frontend lives in `demo-site/` and `scripts/build_demo_site.py` assembles the served directory from git-tracked files only.
 
 ### Synthetic demo mode (`generate_demo.py`)
 
@@ -108,11 +108,12 @@
   - Select commuter profile (4 corridors)
   - Toggle departure time window (before 8am / 8-9am / after 9am)
   - Toggle weather (clear / rain)
-  - See bottleneck heatmap update per selection
-  - See reliability score (variance, not just average) per route
+  - See the median speed map update per selection, with the time through each junction
+  - See the typical trip (P50), the bad day (P90) and the buffer between them, each with its number of mornings, and a dot for every synthetic morning
+  - Compare the two routes where there are two
 - [x] Key narrative: distributional patterns over time, not real-time routing — what Google Maps cannot tell you
 - [x] v1 UI covers the morning leg only (the departure windows are morning windows); both legs are generated, evening windows are a later add-on
-- [x] No build step — vanilla JS + pinned MapLibre, so the Pi needs no Node
+- [x] No build step — vanilla JS, pinned MapLibre and self-hosted fonts, so the Pi needs no Node to serve it
 - [x] Pre-launch preview is via SSH tunnel only: a temporary static server bound to `127.0.0.1:3005` on the Pi, viewed from Windows with `ssh -L 3005:127.0.0.1:3005 jcube@192.168.1.63` → `http://localhost:3005`. Nothing is ever bound to the LAN, so there is nothing to remove at go-live beyond stopping the temporary server
 
 ### Portfolio polish
@@ -129,6 +130,30 @@
 - 3 months: 60+ real trips, anonymised aggregate insights published
 - 6 months: departure time prediction model — novel output beyond what Maps provides
 - The project gets more useful the longer it runs — rare for a portfolio project
+
+---
+
+## Phase 4b — Real corridor data (not started)
+
+**Goal:** measured travel times for the four demo corridors, so the departure-time and weather patterns can be shown on real traffic without exposing anyone's commute. The corridors and their endpoints are fictional commuters' and already public.
+
+**First, before any code:** read the terms of the routing provider (likely TomTom, not yet decided) and confirm:
+
+- [ ] Results may be stored, and for how long
+- [ ] Stored results, and figures derived from them (typical, bad day), may be published on a public site
+- [ ] What attribution is required
+- [ ] The free request allowance covers four corridors at the planned polling interval
+
+If storing or publishing is not allowed, pick another provider or drop this phase.
+
+**Then:**
+
+- [ ] Poll the routing API from the Pi for the four demo corridors on weekday peaks
+- [ ] Record real Open-Meteo weather with each poll, at the corridor's coordinates
+- [ ] Find out what the API returns (whole-route time, or speeds per section): the current map draws a median speed for every 250 m
+- [ ] Keep real and synthetic data in separate files, and label which is which on the site
+- [ ] Keep the API key out of git
+- [ ] Decide how polling is scheduled. It needs a timer on the Pi, and the "no scheduled runs" rule below was made for `python src/main.py`, so this is a new decision
 
 ---
 
@@ -163,4 +188,4 @@ The 40-trip threshold applies to commute optimisation specifically. The GPX reco
 - **OBD-II integration** — Hyundai Exter AMT does not expose standard OBD-II easily. Manual mileage from trip computer is sufficient.
 - **Automated GPX sync from Google Drive** — adds OAuth dependency for a one-minute manual step. Not worth it. (Future option: FolderSync app on Android for automatic phone→Drive sync)
 - **Scheduled runs** — `python src/main.py` is the trigger. No cron, no daemon, no Task Scheduler.
-- **Real-time traffic overlay** — would require a paid maps API. Out of scope for personal project.
+- **Real-time traffic overlay** — would require a paid maps API. Out of scope for personal project. (Phase 4b is different: it collects history for public corridors and overlays nothing live.)

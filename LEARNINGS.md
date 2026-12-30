@@ -308,6 +308,26 @@ With a paused recording, the gap between the last pre-stop point and the first p
 
 ---
 
+## A narrow measuring window can hide the effect you are looking for
+
+**What happened (2026-12-31, demo redesign):** the story for the site was "bad days show at the bottlenecks". Timed over a short window at each junction, they barely did. The queues in the speed model grow with the hour and with rain, and at Silk Board they reach well past 1 km, so much of a bad day's delay fell outside the window.
+
+**Fix:** `demo_export.py` times each junction over its run-up (3 km before to 250 m after). The queue shares are still measured over the slow stretches alone, and the site says which figure is which.
+
+**Lesson:** before concluding an effect is not there, check that the window is wide enough to contain it on the worst days, not only the typical ones. And when the data does not fit the story, change the wording, not the model.
+
+---
+
+## A headline can rest on a handful of mornings
+
+**What happened (2026-12-31):** in the synthetic Whitefield data, leaving before 8 in rain saves 17 minutes on a typical morning and nothing on a bad one. Each of those rain cells has 16 mornings, so its bad-day figure is set by the two or three slowest. Without the heavy-rain mornings (4 and 3 of them) going early saves 13 typical and 14 bad.
+
+**What the site does:** shows the number of mornings next to every figure, draws every morning as a dot with heavy rain ringed, and states under the headline what happens without heavy rain.
+
+**Lesson for real data:** this matters more there, where rain cells will be smaller still.
+
+---
+
 ## Pipeline execution moved to the Pi — a hosting change, not a privacy change
 
 **What I did (2026-08-09):** Migrated the real pipeline from Windows to jobpi (`~/projects/commute-lens`), consolidating it with other personal services already running there. Cloned the repo, copied `config.yaml` and all 133 GPX files over via `scp`, and verified all 7 pipeline steps end-to-end (77 trips, matching the last Windows run's count).

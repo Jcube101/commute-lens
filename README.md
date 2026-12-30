@@ -3,12 +3,12 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-e85d04)
 ![Data](https://img.shields.io/badge/your%20data-stays%20local-e85d04)
 ![Demo](https://img.shields.io/badge/demo-100%25%20synthetic-e85d04)
-![Tests](https://img.shields.io/badge/demo%20tests-20%20passing-e85d04)
+![Tests](https://img.shields.io/badge/demo%20tests-28%20passing-e85d04)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 > Bengaluru traffic is unpredictable. I built a system to find patterns in it anyway.
 
-![Synthetic demo: a fictional Whitefield to JP Nagar commute on a rainy morning, coloured by median speed, with Silk Board, Iblur and Marathahalli bridge marked](docs/demo-hero.png)
+![Synthetic demo of a fictional Whitefield to JP Nagar commute in rain: a headline saying that leaving before 8 saves 17 minutes on a typical morning and nothing on a bad one, beside a map of median speeds and one dot for every morning](docs/demo-hero.png)
 
 *The demo above is synthetic: four fictional commuters, a hand-set traffic model, real road geometry. No real trips are shown anywhere in this repo. [How the demo works](#demo--four-fictional-commuters).*
 
@@ -152,21 +152,31 @@ The real pipeline runs on private data, so the public demo is **entirely synthet
 
 | Commuter | Morning routes | Named bottlenecks on the way |
 |---|---|---|
-| Whitefield → JP Nagar | 2 | Marathahalli bridge, Iblur, Silk Board |
-| Marathahalli → HSR Layout | 1 | Marathahalli bridge, Iblur |
-| Hebbal → Rajajinagar | 2 | Hebbal flyover |
-| Electronic City → Jayanagar | 2 | Silk Board |
+| Whitefield → JP Nagar | Outer Ring Road; Varthur – Sarjapur Road | Marathahalli bridge, Iblur, Silk Board |
+| Marathahalli → HSR Layout | Outer Ring Road | Marathahalli bridge, Iblur |
+| Hebbal → Rajajinagar | Outer Ring Road; Bellary Road | Hebbal flyover |
+| Electronic City → Jayanagar | Hosur Road; Bannerghatta Road | Silk Board |
 
-The demo site lets you pick a commuter, a departure window (before 8, 8 to 9, after 9) and the weather (clear or rain). The map shows median speed for every 250 m of road, and the panel shows the typical trip, the bad day (1 in 10), a reliability score, and how many minutes each bottleneck costs.
+The demo site is about one thing: departure time and weather move the typical morning and the bad one, and not always together. Pick a commuter, a departure window (before 8, 8–9, after 9) and clear or rain, and it shows:
 
-What the synthetic data shows, for the fictional Whitefield → JP Nagar commuter leaving between 8 and 9:
+- a headline comparing leaving before 8 with leaving 8–9 in that weather
+- the typical time (P50), the bad day (P90, 1 morning in 10) and the buffer between them, each with its number of mornings
+- every synthetic morning as a dot, with the heavy-rain ones ringed
+- a map of median speed for every 250 m of road, with the time through each junction
+- the routes side by side, and how much of the trip the junction queues take
 
-| | Typical trip | Bad day (1 in 10) | Reliability |
-|---|---|---|---|
-| Clear | 72 min | 79 min | 80 / 100 |
-| Rain | 92 min | 103 min | 76 / 100 |
+For the fictional Whitefield → JP Nagar commuter (times in minutes):
 
-That gap between the typical trip and the bad day is the point. A live routing app gives one number for right now; this gives the spread.
+| Leaving | Weather | Typical | Bad day | Mornings |
+|---|---|---|---|---|
+| Before 8 | Clear | 59 | 66 | 24 |
+| 8–9 | Clear | 72 | 79 | 24 |
+| Before 8 | Rain | 75 | 107 | 16 |
+| 8–9 | Rain | 92 | 103 | 16 |
+
+In clear weather, going early saves 13 minutes on a typical morning and 13 on a bad one. In rain it saves 17 on a typical morning and nothing on a bad one. That second result rests on a few heavy-rain mornings (4 of the 16 before 8, 3 of the 16 in 8–9): leave them out and going early saves 13 typical and 14 bad. The site says so under the headline, and every figure carries its count.
+
+A live routing app gives one number for right now. This gives the spread.
 
 ### How it is built
 
@@ -175,15 +185,16 @@ That gap between the typical trip and the bad day is the point. A live routing a
 3. **Synthetic GPX** — 960 OsmAnd-format files (120 working days, two legs, four commuters), byte-reproducible from one seed.
 4. **The real pipeline** — `parser.py` and `cluster.py` run unchanged on those files. All 960 classify cleanly.
 5. **Export** — speeds are measured back from the GPX timestamps, not read from the model. A test checks that every bottleneck the model injected is rediscovered from the tracks.
+6. **Site** — `demo-site/` is plain HTML, CSS and JavaScript with no build step. MapLibre and the two fonts (Newsreader and Instrument Sans, SIL Open Font License) are vendored; only the basemap tiles come from outside (OpenFreeMap).
 
 ```bash
 python src/generate_demo.py all            # regenerate everything (offline, about 7 minutes on a Raspberry Pi 5)
-python -m unittest discover -s tests       # 20 tests, no network
+python -m unittest discover -s tests       # 28 tests, no network (the site-copy tests need Node)
 python3 scripts/build_demo_site.py         # copy the site to ~/sites/commute-lens-demo
 python3 -m http.server 3005 --bind 127.0.0.1 --directory ~/sites/commute-lens-demo
 ```
 
-Committed: the profiles, bottleneck table, route cache, the site (`demo-site/`), its JSON (`data/demo/web/`, 132 KB) and two sample GPX files per commuter. The full GPX set (about 100 MB) is regenerated, not committed. See [data/demo/README.md](data/demo/README.md).
+Committed: the profiles, bottleneck table, route cache, the site (`demo-site/`), its JSON (`data/demo/web/`, about 140 KB) and two sample GPX files per commuter. The full GPX set (about 100 MB) is regenerated, not committed. See [data/demo/README.md](data/demo/README.md).
 
 Rainy mornings are deliberately over-sampled so every combination has at least 16 trips. That is a sampling choice, not a claim about Bengaluru's weather.
 
@@ -206,6 +217,7 @@ The demo is kept apart from all of that by construction: the demo code raises an
 - **Phase 3** (complete): Route clustering (DBSCAN), speed heatmap (Folium + CartoDB Positron), analytics dashboard (Plotly)
 - **Infrastructure — Track A** (complete): real pipeline migrated to jobpi (Raspberry Pi), manual SSH trigger, nothing exposed publicly
 - **Phase 4 — Track B** (built, not yet hosted): synthetic demo generator, real parser and clustering run on synthetic trips, MapLibre GL JS demo site. Public hosting at `commute.job-joseph.com` is the remaining step
+- **Phase 4b** (not started): real travel times for the four demo corridors, polled from a traffic routing API, if the provider's terms allow storing and publishing them
 - **Phase 5**: Junction bottleneck ranking, day-of-week variance, seasonal patterns
 - **Phase 6**: Predictive departure model, commute cost calculator, city-level traffic intelligence
 
