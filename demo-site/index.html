@@ -4,85 +4,103 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>commute-lens — synthetic demo</title>
-<meta name="description" content="Synthetic demo of commute-lens: how departure time and weather change four fictional Bengaluru commutes. Illustrative data, not real trips.">
+<meta name="description" content="Synthetic demo of commute-lens: how departure time and rain change a commute's bad days, not just its typical one. Four fictional Bengaluru commuters, not real trips.">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">
-  <aside id="panel">
-    <header>
-      <h1>commute-lens</h1>
-      <span class="tag">Synthetic demo</span>
-    </header>
-    <p class="notice" id="notice">
-      <strong>All data here is synthetic.</strong> The four commuters are fictional and no real
-      trips are shown. Speeds come from a hand-set traffic model run through the real pipeline.
-    </p>
+<header class="top">
+  <p class="brand">commute-lens</p>
+  <nav id="commuters" aria-label="Commuter"></nav>
+  <p class="stamp">Synthetic <span class="wide">data · illustrative, </span><span class="narrow">· </span>not real trips</p>
+</header>
 
-    <section>
-      <h2>Commuter</h2>
-      <div class="choices grid2" id="profiles" role="group" aria-label="Commuter"></div>
+<div class="app">
+  <aside class="side">
+    <section class="insight">
+      <h1 id="headline">Departure time changes the bad days, not just the typical one.</h1>
+      <p class="sub" id="evidence"></p>
+      <p class="sub heavy" id="heavynote" hidden></p>
     </section>
-    <section class="row2">
-      <div>
-        <h2>Leaves home</h2>
-        <div class="choices seg" id="windows" role="group" aria-label="Departure window"></div>
+
+    <div class="controls">
+      <div class="seg" id="windows" role="group" aria-label="Leaves home"></div>
+      <div class="seg" id="weather" role="group" aria-label="Weather"></div>
+    </div>
+
+    <section class="figures" aria-label="Trip length for the selected conditions">
+      <p class="caption" id="caption"></p>
+      <div class="figs">
+        <p class="fig"><b id="p50">–</b><span>typical min (P50)</span><i class="n" id="n50"></i></p>
+        <p class="fig bad"><b id="p90">–</b><span>bad-day min (P90)</span><i class="n" id="n90"></i></p>
+        <p class="fig bad"><b id="buffer">–</b><span>buffer min</span><i class="n" id="nbuf"></i></p>
       </div>
-      <div>
-        <h2>Weather</h2>
-        <div class="choices seg" id="weather" role="group" aria-label="Weather"></div>
-      </div>
+      <p class="allow" id="allow" aria-live="polite"></p>
     </section>
 
-    <section aria-live="polite">
-      <div class="tiles">
-        <div class="tile"><span class="label">Typical trip</span><span class="value" id="t-p50">–</span><span class="unit">min, median</span></div>
-        <div class="tile"><span class="label">Bad day</span><span class="value" id="t-p90">–</span><span class="unit">min, 1 day in 10</span></div>
-        <div class="tile"><span class="label">Reliability</span><span class="value" id="t-score">–</span><span class="unit">out of 100</span></div>
-      </div>
-      <p class="insight" id="insight"></p>
-      <p class="muted" id="basis"></p>
-    </section>
-
-    <section>
-      <h2>Same weather, other departure times</h2>
-      <table id="compare"><thead><tr><th>Leaves</th><th>Typical</th><th>Bad day</th><th>Reliability</th></tr></thead><tbody></tbody></table>
-    </section>
-
-    <section>
+    <section class="routes">
       <h2>Routes</h2>
-      <ul class="list" id="routes"></ul>
+      <table>
+        <thead><tr><th scope="col">Way to work</th><th scope="col">Typical</th><th scope="col">Bad day</th><th scope="col">n</th></tr></thead>
+        <tbody id="routerows"></tbody>
+      </table>
+      <p class="verdict" id="verdict"></p>
     </section>
 
-    <section>
-      <h2>Where the time goes</h2>
-      <ul class="list" id="hotspots"></ul>
-    </section>
-
-    <section>
-      <h2>Median speed</h2>
-      <ul class="legend">
-        <li><i style="background:var(--s1)"></i>under 10 km/h</li>
-        <li><i style="background:var(--s2)"></i>10–15</li>
-        <li><i style="background:var(--s3)"></i>15–25</li>
-        <li><i style="background:var(--s4)"></i>over 25</li>
-      </ul>
+    <section class="junctions">
+      <h2 id="jtitle">At the junctions</h2>
+      <p class="queue" id="queue"></p>
+      <p class="basis" id="queuebasis"></p>
+      <table id="jtable">
+        <thead><tr><th scope="col">Run-up to junction</th><th scope="col">Typical</th><th scope="col">Bad day</th><th scope="col">n</th></tr></thead>
+        <tbody id="jrows"></tbody>
+      </table>
     </section>
 
     <footer>
-      <p>Google Maps tells you about now. This shows the pattern over months: how much a commute
-      varies, and what a bad day costs.</p>
-      <p class="muted">Synthetic, illustrative data. Road geometry © OpenStreetMap contributors, routed with OSRM.
-      Map © OpenFreeMap, OpenMapTiles. <a href="https://github.com/Jcube101/commute-lens">Source on GitHub</a></p>
+      <p>This is not a route planner. It keeps every morning and reads the pattern: how much a commute
+      varies, what a bad day costs, and where the time goes.</p>
+      <p class="small">All data here is synthetic. The four commuters are fictional, their speeds come from
+      a hand-set traffic model on real road geometry, and no real trips are shown. Rainy mornings are
+      over-sampled, so rain is more common here than in a real year.</p>
+      <p class="small">Road geometry © OpenStreetMap contributors, routed with OSRM. Map © OpenFreeMap,
+      OpenMapTiles. <a href="https://github.com/Jcube101/commute-lens">Source on GitHub</a></p>
     </footer>
   </aside>
+
   <main>
-    <div id="map" aria-label="Map of the selected commuter's routes, coloured by median speed"></div>
-    <div class="map-badge">Synthetic demo data — not real trips</div>
+    <div class="mapwrap">
+      <div class="mapbox">
+        <div id="map" aria-label="Map of the selected synthetic commute, coloured by median speed"></div>
+      </div>
+      <div class="legend">
+        <p>Median speed, km/h</p>
+        <ul>
+          <li><i class="s1"></i>under 10</li>
+          <li><i class="s2"></i>10–15</li>
+          <li><i class="s3"></i>15–25</li>
+          <li><i class="s4"></i>over 25</li>
+        </ul>
+        <p class="legendn" id="legendn"></p>
+      </div>
+    </div>
+    <section class="dots" aria-label="Every morning by departure time">
+      <div class="bar">
+        <h2>Every morning, one dot</h2>
+        <p class="key">
+          <span>One dot is one synthetic morning.</span>
+          <span><i class="k bad"></i>past the bad-day line</span>
+          <span class="rainonly"><i class="k heavy"></i>heavy rain</span>
+          <span><i class="k tick"></i><span id="tickkey">clear mornings</span></span>
+        </p>
+      </div>
+      <div id="rows"></div>
+      <div class="axisrow" aria-hidden="true"><span></span><svg id="axis"></svg></div>
+    </section>
   </main>
 </div>
 <script src="vendor/maplibre-gl.js"></script>
+<script src="copy.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -8,6 +8,10 @@ each route is cut into 250 m segments and every trip's time through every
 segment is recovered from its track. Slow stretches are then found from those
 measurements and only afterwards matched to the named junctions by location.
 
+Per cell the export also lists every morning (minutes, route, heavy rain) so
+the site can draw the spread, and for each route the time on the run-up to
+each junction that was found to queue.
+
 Output (committed): data/demo/web/index.json and data/demo/web/<profile>.json
 """
 
@@ -31,6 +35,11 @@ HOTSPOT_SPEED_RATIO = 0.65
 HOTSPOT_MIN_DELAY_MIN = 1.0
 HOTSPOT_NAME_RADIUS_M = 400.0
 MAX_ROUTE_MATCH_M = 150.0
+# The run-up to a junction: this far upstream of it to this far past it, clipped
+# where the previous junction's run-up ends. Long enough to hold the queues the
+# speed model grows on bad days, which spill past the usual hotspot.
+APPROACH_UP_M = 3000.0
+APPROACH_DOWN_M = 250.0
 
 
 def percentile(values: List[float], q: float) -> float:
@@ -153,6 +162,53 @@ def find_hotspots(route: Route, speeds: List[float], bottlenecks: List[dict]) ->
     return sorted(out, key=lambda h: -h["delay_min"])
 
 
+def queue_segments(hotspots: List[Dict]) -> set:
+    """Segment numbers inside a queue at a named junction."""
+    return {k for h in hotspots if h["named"] for k in range(h["seg_from"], h["seg_to"] + 1)}
+
+
+def junction_approaches(route: Route, names: set) -> List[Dict]:
+    """The run-up to each junction in names, in driving order, without overlaps."""
+    lens = segment_lengths(route)
+    out, free = [], 0
+    for hit in sorted(route.hits, key=lambda h: h.s_m):
+        if hit.name not in names:
+            continue
+        i = max(free, int(max(0.0, hit.s_m - APPROACH_UP_M) // SEGMENT_M))
+        j = min(len(lens) - 1, int((hit.s_m + APPROACH_DOWN_M) // SEGMENT_M))
+        if j < i:
+            continue
+        lat, lon, _ = point_at(route, hit.s_m)
+        out.append({"name": hit.name, "lon": round(lon, 5), "lat": round(lat, 5),
+                    "seg_from": i, "seg_to": j, "km": round(sum(lens[i:j + 1]) / 1000, 1)})
+        free = j + 1
+    return out
+
+
+def queue_summary(route: Route, recs: List[dict], hotspots: List[Dict]) -> Optional[Dict]:
+    """How much of the road the junction queues cover, and how much of a typical trip they take."""
+    segs = queue_segments(hotspots)
+    if not segs:
+        return None
+    lens = segment_lengths(route)
+    shares = [sum(r["times"][k] for k in segs) / sum(r["times"]) for r in recs]
+    metres = sum(lens[k] for k in segs)
+    return {
+        "junctions": len({h["name"] for h in hotspots if h["named"]}),
+        "km": round(metres / 1000, 1), "road_share": round(metres / route.length_m, 3),
+        "trip_share": round(percentile(shares, 0.5), 3), "n": len(recs),
+    }
+
+
+def rain_slower_share(recs: List[dict], n_seg: int) -> float:
+    """Share of the route's segments whose median time is longer in rain than in clear weather."""
+    clear = [r for r in recs if r["weather"] == "clear"]
+    rain = [r for r in recs if r["weather"] == "rain"]
+    slower = sum(1 for k in range(n_seg)
+                 if percentile([r["times"][k] for r in rain], 0.5) > percentile([r["times"][k] for r in clear], 0.5))
+    return round(slower / n_seg, 3)
+
+
 def export_profile(profile: dict, routes: Dict[str, List[Route]], bottlenecks: List[dict]) -> Dict:
     pid = profile["id"]
     with open(WORK_DIR / pid / "master_trips.csv", newline="", encoding="utf-8") as f:
@@ -187,13 +243,18 @@ def export_profile(profile: dict, routes: Dict[str, List[Route]], bottlenecks: L
         records.append({
             "route": route.route_id, "window": window,
             "weather": "clear" if weather_by_file[t["filename"]] == "Clear" else "rain",
+            "heavy": weather_by_file[t["filename"]] == "Heavy Rain",
             "duration": float(t["adjusted_duration_mins"]), "times": times,
         })
+
+    approaches: Dict[str, List[Dict]] = {}     # filled once the all-mornings hotspots are known
 
     def aggregate(recs: List[dict]) -> Optional[Dict]:
         if not recs:
             return None
         cell = reliability([r["duration"] for r in recs])
+        # One row per morning: [minutes, route id, heavy rain 0/1]
+        cell["mornings"] = sorted([round(r["duration"], 1), r["route"], int(r["heavy"])] for r in recs)
         cell["routes"] = {}
         for route in morning_routes:
             rr = [r for r in recs if r["route"] == route.route_id]
@@ -205,21 +266,37 @@ def export_profile(profile: dict, routes: Dict[str, List[Route]], bottlenecks: L
             entry = reliability([r["duration"] for r in rr])
             entry["speed"] = speeds
             entry["hotspots"] = find_hotspots(route, speeds, bottlenecks)
+            if route.route_id in approaches:
+                entry["junctions"] = []
+                for a in approaches[route.route_id]:
+                    mins = [sum(r["times"][a["seg_from"]:a["seg_to"] + 1]) / 60.0 for r in rr]
+                    entry["junctions"].append({"p50": round(percentile(mins, 0.5), 1),
+                                               "p90": round(percentile(mins, 0.9), 1)})
             cell["routes"][route.route_id] = entry
         return cell
 
     cells = {"all|all": aggregate(records)}
+    for route in morning_routes:
+        entry = cells["all|all"]["routes"].get(route.route_id)
+        if entry:
+            names = {h["name"] for h in entry["hotspots"] if h["named"]}
+            approaches[route.route_id] = junction_approaches(route, names)
+    cells["all|all"] = aggregate(records)      # again, now with the junction figures
     for w, _ in WINDOWS:
         for x, _ in WEATHERS:
             cells[f"{w}|{x}"] = aggregate([r for r in records if r["window"] == w and r["weather"] == x])
 
     route_out = []
     for label, route in sorted(cluster_route.items(), key=lambda kv: kv[1].route_id):
-        n = sum(1 for r in records if r["route"] == route.route_id)
+        rr = [r for r in records if r["route"] == route.route_id]
+        n = len(rr)
         route_out.append({
             "id": route.route_id, "label": label, "km": round(route.length_m / 1000, 1),
             "n": n, "share": round(n / len(records), 2), "segments": segment_geometry(route),
             "injected": [h.name for h in route.hits],
+            "queue": queue_summary(route, rr, cells["all|all"]["routes"][route.route_id]["hotspots"]),
+            "rain_slower_share": rain_slower_share(rr, len(segment_lengths(route))),
+            "junctions": [{k: a[k] for k in ("name", "lon", "lat", "km")} for a in approaches[route.route_id]],
         })
     lons = [c[0] for r in route_out for seg in r["segments"] for c in seg]
     lats = [c[1] for r in route_out for seg in r["segments"] for c in seg]

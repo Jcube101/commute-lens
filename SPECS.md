@@ -395,8 +395,28 @@ Real heatmaps and dashboards reveal personal home and office locations. The port
    - Time-of-day variation (peak vs off-peak)
    - Weather impact (rain slows traffic)
    - Known bottleneck slowdowns (Silk Board, Iblur, Marathahalli bridge, Hebbal flyover)
-4. Output written to `data/demo/` — committed to GitHub so anyone can explore without personal data
-5. Pre-computed outputs (heatmap, dashboard) also stored in `data/demo/`
+4. The real `parser.py` and `cluster.py` run unchanged on those files. `main.py` and `analysis.py` are not used, so no heatmap or dashboard is produced
+5. `demo_export.py` measures speeds back from the GPX timestamps and writes compact JSON to `data/demo/web/` (committed). The static site in `demo-site/` reads only that
+
+### Web JSON
+
+`index.json`: `synthetic`, `notice`, `attribution`, `generator_version`, `seed`, `working_days`, `windows`, `weather`, and `profiles` (`id`, `name`, `from`, `to`, `routes`, `trips`).
+
+`<profile>.json` (morning leg only):
+
+| Field | Meaning |
+|---|---|
+| `id`, `name`, `from`, `to`, `home`, `office`, `bbox` | The fictional commuter. Points are `[lon, lat]` |
+| `synthetic`, `notice` | The site refuses data that is not marked synthetic |
+| `segment_m`, `trips` | Segment length (250 m) and number of mornings |
+| `routes[]` | `id`, `label` (from clustering; the site shows its own names), `km`, `n`, `share`, `segments` (one polyline each), `injected` (junctions the model put on the route) |
+| `routes[].queue` | `junctions`, `km`, `road_share`, `trip_share` (median share of a morning spent in the queues), `n`. `null` if no named junction queues |
+| `routes[].rain_slower_share` | Share of segments with a longer median time in rain than in clear weather |
+| `routes[].junctions[]` | `name`, `lon`, `lat`, `km`: the run-up timed for each queueing junction (3 km before to 250 m after, clipped so two never overlap) |
+| `cells` | Keyed `<window>\|<weather>` (`before8`, `8to9`, `after9` with `clear`, `rain`), plus `all\|all` |
+| cell | `n`, `p10`, `p50`, `p90`, `buffer_min`, `buffer_index`, `score` (not shown by the site), `mornings` |
+| cell `mornings[]` | `[minutes, route id, heavy rain 0/1]` for every morning, sorted by minutes |
+| cell `routes.<id>` | The same summary figures for one route, plus `speed` (median km/h per segment), `hotspots` and `junctions` (`p50`, `p90` minutes through each run-up, in the order of `routes[].junctions`) |
 
 ### OSRM API usage
 

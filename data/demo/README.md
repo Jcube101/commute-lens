@@ -11,7 +11,7 @@ pipeline's inputs (`config.yaml`, `data/gpx/`, `outputs/`).
 | `bottlenecks.yaml` | Named Bengaluru junctions and their hand-set severity curves | yes |
 | `osrm_cache/` | Road geometry fetched once from the public OSRM demo server | yes |
 | `geocode_cache.json` | Cached road names for route labels (Nominatim) | yes |
-| `web/` | Compact JSON the demo site loads | yes |
+| `web/` | Compact JSON the demo site loads (fields: see [SPECS.md](../../SPECS.md)) | yes |
 | `samples/` | A few example synthetic GPX files | yes |
 | `gpx/` | The full synthetic GPX set (about 100 MB) | no — regenerated |
 | `work/` | Intermediate CSVs from the parser and clustering | no — regenerated |
