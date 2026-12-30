@@ -7,6 +7,9 @@ Run from the repo root:
 They need no network and never touch config.yaml, data/gpx/ or outputs/.
 """
 
+import json
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -148,7 +151,6 @@ class WebExport(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        import json
         cls.index = json.loads((WEB / "index.json").read_text(encoding="utf-8"))
         cls.profiles = [json.loads((WEB / f"{p['id']}.json").read_text(encoding="utf-8"))
                         for p in cls.index["profiles"]]
@@ -243,6 +245,75 @@ class DemoSite(unittest.TestCase):
     def test_app_refuses_unlabelled_data(self):
         js = (self.SITE / "app.js").read_text(encoding="utf-8")
         self.assertIn("not marked synthetic", js)
+
+    def test_fonts_are_self_hosted_with_their_licences(self):
+        fonts = self.SITE / "vendor" / "fonts"
+        css = (self.SITE / "style.css").read_text(encoding="utf-8")
+        used = re.findall(r"url\(([^)]+)\)", css)
+        self.assertTrue(used)
+        for ref in used:
+            self.assertTrue((self.SITE / ref).is_file(), ref)
+            family = Path(ref).name.split("-latin-")[0].replace("-", "").lower()
+            licences = [p for p in fonts.glob("OFL-*.txt") if p.stem[4:].lower() == family]
+            self.assertEqual(len(licences), 1, f"no licence file for {ref}")
+            self.assertIn("SIL Open Font License", licences[0].read_text(encoding="utf-8"))
+
+    def test_orange_is_only_the_bad_day_colour(self):
+        for name in ("index.html", "app.js", "copy.js"):
+            self.assertNotIn("e85d04", (self.SITE / name).read_text(encoding="utf-8").lower(), name)
+        css = (self.SITE / "style.css").read_text(encoding="utf-8").lower()
+        self.assertEqual(css.count("#e85d04"), 1)
+        self.assertIn("--bad: #e85d04", css)
+
+    def test_map_and_legend_use_the_same_speed_colours(self):
+        css = (self.SITE / "style.css").read_text(encoding="utf-8")
+        js = (self.SITE / "app.js").read_text(encoding="utf-8")
+        legend = [re.search(rf"--s{i}: (#[0-9a-f]{{6}})", css).group(1) for i in range(1, 5)]
+        drawn = re.findall(r"#[0-9a-f]{6}", re.search(r"var SPEED = \[([^\]]+)\]", js).group(1))
+        self.assertEqual(drawn, legend)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is needed to run demo-site/copy.js")
+class SiteCopy(unittest.TestCase):
+    """The sentences the page states, written by the site's own copy.js from the committed data."""
+
+    SCRIPT = r"""
+const C = require(process.argv[1]), fs = require("fs"), dir = process.argv[2];
+const read = f => JSON.parse(fs.readFileSync(dir + "/" + f));
+const out = { names: C.ROUTE_NAMES, profiles: {} };
+for (const p of read("index.json").profiles) {
+  const d = read(p.id + ".json");
+  out.profiles[p.id] = { headline: C.headline(d).replace(/<[^>]+>/g, ""), heavy: C.heavyNote(d),
+                         routes: d.routes.map(r => r.id), queues: d.routes.map(r => C.queueSentence(d, r)) };
+}
+console.log(JSON.stringify(out));
+"""
+
+    @classmethod
+    def setUpClass(cls):
+        res = subprocess.run(["node", "-e", cls.SCRIPT, str(REPO / "demo-site" / "copy.js"), str(WEB)],
+                             capture_output=True, text=True, check=True)
+        cls.out = json.loads(res.stdout)
+
+    def test_every_route_has_a_site_name(self):
+        for pid, prof in self.out["profiles"].items():
+            self.assertEqual(sorted(self.out["names"][pid]), sorted(prof["routes"]), pid)
+
+    def test_headline_states_the_rainy_day_finding(self):
+        whitefield = self.out["profiles"]["whitefield-jpnagar"]
+        self.assertEqual(whitefield["headline"],
+                         "In rain, leaving before 8 instead of 8–9 saves 17 minutes on a typical morning, "
+                         "and nothing on a bad one.")
+        # It rests on the heavy-rain mornings, and the page has to say so.
+        self.assertIn("would save 13 on a typical morning and 14 on a bad one", whitefield["heavy"])
+
+    def test_junction_sentence(self):
+        profiles = self.out["profiles"]
+        self.assertEqual(profiles["whitefield-jpnagar"]["queues"][0],
+                         "Three queues cover 14% of the road and take over a quarter of the trip; "
+                         "rain slows everything.")
+        self.assertIn("passes no named junction", profiles["hebbal-rajajinagar"]["queues"][0])
+        self.assertIn("rain slows almost everything", profiles["hebbal-rajajinagar"]["queues"][1])
 
 
 @unittest.skipUnless((WORK / "pipeline_summary.json").exists(), "run generate_demo.py pipeline first")
