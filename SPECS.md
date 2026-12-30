@@ -400,7 +400,7 @@ Real heatmaps and dashboards reveal personal home and office locations. The port
 
 ### Web JSON
 
-`index.json`: `synthetic`, `notice`, `attribution`, `seed`, `working_days`, `windows`, `weather`, and `profiles` (`id`, `name`, `from`, `to`, `routes`, `trips`).
+`index.json`: `synthetic`, `notice`, `attribution`, `generator_version`, `seed`, `working_days`, `windows`, `weather`, and `profiles` (`id`, `name`, `from`, `to`, `routes`, `trips`).
 
 `<profile>.json` (morning leg only):
 

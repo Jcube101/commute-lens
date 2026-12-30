@@ -253,7 +253,7 @@
         } else {
           th.appendChild(document.createTextNode(name));
         }
-        th.appendChild(el("small", null, r.km + " km · " + Math.round(r.share * 100) + "% of mornings"));
+        th.appendChild(el("small", null, r.km + " km · " + Math.round(r.share * 100) + "% of all " + d.trips + " mornings"));
         tr.appendChild(th);
         tr.appendChild(el("td"));
         tr.appendChild(el("td", "bad"));
