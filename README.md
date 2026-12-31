@@ -3,12 +3,12 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-e85d04)
 ![Data](https://img.shields.io/badge/your%20data-stays%20local-e85d04)
 ![Demo](https://img.shields.io/badge/demo-100%25%20synthetic-e85d04)
-![Tests](https://img.shields.io/badge/demo%20tests-28%20passing-e85d04)
+![Tests](https://img.shields.io/badge/demo%20tests-32%20passing-e85d04)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 > Bengaluru traffic is unpredictable. I built a system to find patterns in it anyway.
 
-![Synthetic demo of a fictional Whitefield to JP Nagar commute in rain: a headline saying that leaving before 8 saves 17 minutes on a typical morning and nothing on a bad one, beside a map of median speeds and one dot for every morning](docs/demo-hero.png)
+![Synthetic demo of a fictional Whitefield to JP Nagar commute in rain: a headline saying that leaving before 8 saves 17 minutes on a typical morning but is 4 minutes worse on a bad day, beside a map of median speeds and one dot for every morning](docs/demo-hero.png)
 
 *The demo above is synthetic: four fictional commuters, a hand-set traffic model, real road geometry. No real trips are shown anywhere in this repo. [How the demo works](#demo--four-fictional-commuters).*
 
@@ -159,7 +159,7 @@ The real pipeline runs on private data, so the public demo is **entirely synthet
 
 The demo site is about one thing: departure time and weather move the typical morning and the bad one, and not always together. Pick a commuter, a departure window (before 8, 8–9, after 9) and clear or rain, and it shows:
 
-- a headline comparing leaving before 8 with leaving 8–9 in that weather
+- a headline comparing leaving before 8 with leaving 8–9 in rain, for whichever commuter you pick, with the number of mornings
 - the typical time (P50), the bad day (P90, 1 morning in 10) and the buffer between them, each with its number of mornings
 - every synthetic morning as a dot, with the heavy-rain ones ringed
 - a map of median speed for every 250 m of road, with the time through each junction
@@ -174,7 +174,7 @@ For the fictional Whitefield → JP Nagar commuter (times in minutes):
 | Before 8 | Rain | 75 | 107 | 16 |
 | 8–9 | Rain | 92 | 103 | 16 |
 
-In clear weather, going early saves 13 minutes on a typical morning and 13 on a bad one. In rain it saves 17 on a typical morning and nothing on a bad one. That second result rests on a few heavy-rain mornings (4 of the 16 before 8, 3 of the 16 in 8–9): leave them out and going early saves 13 typical and 14 bad. The site says so under the headline, and every figure carries its count.
+In clear weather, going early saves 13 minutes on a typical morning and 13 on a bad one. In rain it saves 17 on a typical morning but is 4 minutes worse on a bad day. That split rests on a few heavy-rain mornings (4 of the 16 before 8, 3 of the 16 in 8–9): leave them out and going early saves 13 typical and 14 bad. The site says so under the headline, and every figure carries its count.
 
 A live routing app gives one number for right now. This gives the spread.
 
@@ -189,7 +189,7 @@ A live routing app gives one number for right now. This gives the spread.
 
 ```bash
 python src/generate_demo.py all            # regenerate everything (offline, about 7 minutes on a Raspberry Pi 5)
-python -m unittest discover -s tests       # 28 tests, no network (the site-copy tests need Node)
+python -m unittest discover -s tests       # 32 tests, no network (the site-copy tests need Node)
 python3 scripts/build_demo_site.py         # copy the site to ~/sites/commute-lens-demo
 python3 -m http.server 3005 --bind 127.0.0.1 --directory ~/sites/commute-lens-demo
 ```

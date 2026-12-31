@@ -87,7 +87,7 @@
 
 **Goal:** Make this presentable as a portfolio project without exposing personal location data. Public target: `commute.job-joseph.com`, hosted on jobpi via Cloudflare Tunnel — serving only synthetic demo output, never the real pipeline from Track A above.
 
-**Status:** Generator, real-pipeline run, web export, demo site and README are built (2026-11-17), and the site was redesigned (2026-12-31). 960 synthetic trips, 28 tests passing, leak check passing. Hosting is the remaining step. The frontend lives in `demo-site/` and `scripts/build_demo_site.py` assembles the served directory from git-tracked files only.
+**Status:** Generator, real-pipeline run, web export, demo site and README are built (2026-11-17), and the site was redesigned (2026-12-31). 960 synthetic trips, 32 tests passing, leak check passing. Hosting is the remaining step. The frontend lives in `demo-site/` and `scripts/build_demo_site.py` assembles the served directory from git-tracked files only.
 
 ### Synthetic demo mode (`generate_demo.py`)
 
@@ -153,7 +153,7 @@ If storing or publishing is not allowed, pick another provider or drop this phas
 - [ ] Find out what the API returns (whole-route time, or speeds per section): the current map draws a median speed for every 250 m
 - [ ] Keep real and synthetic data in separate files, and label which is which on the site
 - [ ] Keep the API key out of git
-- [ ] Decide how polling is scheduled. It needs a timer on the Pi, and the "no scheduled runs" rule below was made for `python src/main.py`, so this is a new decision
+- [ ] Run the poller on a timer on the Pi. This is a scoped exception to the "no scheduled runs" rule below, which still applies to the personal pipeline
 
 ---
 
@@ -187,5 +187,5 @@ The 40-trip threshold applies to commute optimisation specifically. The GPX reco
 
 - **OBD-II integration** — Hyundai Exter AMT does not expose standard OBD-II easily. Manual mileage from trip computer is sufficient.
 - **Automated GPX sync from Google Drive** — adds OAuth dependency for a one-minute manual step. Not worth it. (Future option: FolderSync app on Android for automatic phone→Drive sync)
-- **Scheduled runs** — `python src/main.py` is the trigger. No cron, no daemon, no Task Scheduler.
+- **Scheduled runs** — `python src/main.py` is the trigger. No cron, no daemon, no Task Scheduler. (One scoped exception: the Phase 4b corridor poller.)
 - **Real-time traffic overlay** — would require a paid maps API. Out of scope for personal project. (Phase 4b is different: it collects history for public corridors and overlays nothing live.)

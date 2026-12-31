@@ -265,6 +265,19 @@ class DemoSite(unittest.TestCase):
         self.assertEqual(css.count("#e85d04"), 1)
         self.assertIn("--bad: #e85d04", css)
 
+    def test_every_css_variable_used_is_defined(self):
+        # An unknown variable silently drops the whole declaration it sits in.
+        css = (REPO / "demo-site" / "style.css").read_text(encoding="utf-8")
+        used = set(re.findall(r"var\((--[a-z0-9-]+)", css))
+        defined = set(re.findall(r"(--[a-z0-9-]+)\s*:", css))
+        self.assertEqual(used - defined, set())
+
+    def test_narrow_screens_still_credit_the_map(self):
+        html = (REPO / "demo-site" / "index.html").read_text(encoding="utf-8")
+        credit = re.search(r'<p class="credit">(.*?)</p>', html).group(1)
+        for link in ("openfreemap.org", "openmaptiles.org", "openstreetmap.org/copyright"):
+            self.assertIn(link, credit)
+
     def test_map_and_legend_use_the_same_speed_colours(self):
         css = (self.SITE / "style.css").read_text(encoding="utf-8")
         js = (self.SITE / "app.js").read_text(encoding="utf-8")
@@ -284,8 +297,18 @@ const out = { names: C.ROUTE_NAMES, profiles: {} };
 for (const p of read("index.json").profiles) {
   const d = read(p.id + ".json");
   out.profiles[p.id] = { headline: C.headline(d).replace(/<[^>]+>/g, ""), heavy: C.heavyNote(d),
+                         evidence: C.evidence(d),
                          routes: d.routes.map(r => r.id), queues: d.routes.map(r => C.queueSentence(d, r)) };
 }
+// Made-up figures for the cases the committed data does not happen to contain.
+const made = (early, late) => {
+  const cell = ([p50, p90, n]) => ({ p50, p90, n, mornings: [] });
+  const d = { cells: { "before8|rain": cell(early), "8to9|rain": cell(late),
+                       "before8|clear": cell(early), "8to9|clear": cell(late) } };
+  return { headline: C.headline(d).replace(/<[^>]+>/g, ""), evidence: C.evidence(d) };
+};
+out.made = { reverse: made([50, 60, 16], [47, 70, 15]), tie: made([50, 60, 16], [51, 60, 16]),
+             worse: made([50, 60, 16], [47, 56, 16]), level: made([50, 60, 16], [50, 60, 16]) };
 console.log(JSON.stringify(out));
 """
 
@@ -299,13 +322,38 @@ console.log(JSON.stringify(out));
         for pid, prof in self.out["profiles"].items():
             self.assertEqual(sorted(self.out["names"][pid]), sorted(prof["routes"]), pid)
 
-    def test_headline_states_the_rainy_day_finding(self):
-        whitefield = self.out["profiles"]["whitefield-jpnagar"]
-        self.assertEqual(whitefield["headline"],
-                         "In rain, leaving before 8 instead of 8–9 saves 17 minutes on a typical morning, "
-                         "and nothing on a bad one.")
-        # It rests on the heavy-rain mornings, and the page has to say so.
-        self.assertIn("would save 13 on a typical morning and 14 on a bad one", whitefield["heavy"])
+    LEAD = "In rain, leaving before 8 instead of 8–9 "
+
+    def test_each_commuter_has_its_own_headline(self):
+        tails = {
+            "whitefield-jpnagar": "saves 17 minutes on a typical morning but is 4 minutes worse on a bad day",
+            "marathahalli-hsr": "saves 6 minutes on a typical morning and 4 on a bad day",
+            "hebbal-rajajinagar": "saves 5 minutes on a typical morning and 6 on a bad day",
+            "ecity-jayanagar": "saves 14 minutes on a typical morning and 17 on a bad day",
+        }
+        for pid, tail in tails.items():
+            self.assertEqual(self.out["profiles"][pid]["headline"],
+                             self.LEAD + tail + " (16 mornings each).", pid)
+        # Whitefield's split rests on the heavy-rain mornings, and the page has to say so.
+        self.assertIn("would save 13 on a typical morning and 14 on a bad one",
+                      self.out["profiles"]["whitefield-jpnagar"]["heavy"])
+
+    def test_headline_wording_whichever_way_the_figures_point(self):
+        made = self.out["made"]
+        self.assertEqual(made["reverse"]["headline"], self.LEAD + "is 3 minutes worse on a typical morning "
+                         "but saves 10 minutes on a bad day (16 and 15 mornings).")
+        self.assertEqual(made["tie"]["headline"], self.LEAD + "saves 1 minute on a typical morning "
+                         "but makes no difference on a bad day (16 mornings each).")
+        self.assertEqual(made["worse"]["headline"], self.LEAD + "is 3 minutes worse on a typical morning "
+                         "and 4 on a bad day (16 mornings each).")
+        self.assertEqual(made["level"]["headline"], self.LEAD + "makes no difference on a typical morning "
+                         "or a bad day (16 mornings each).")
+
+    def test_a_difference_is_never_called_nothing(self):
+        sentences = [p[k] or "" for p in self.out["profiles"].values() for k in ("headline", "evidence", "heavy")]
+        sentences += [m[k] for m in self.out["made"].values() for k in ("headline", "evidence")]
+        for text in sentences:
+            self.assertNotIn("nothing", text)
 
     def test_junction_sentence(self):
         profiles = self.out["profiles"]

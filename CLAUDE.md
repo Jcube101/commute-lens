@@ -33,6 +33,7 @@ Designed as a public GitHub project and portfolio piece.
 - **config.yaml in .gitignore** — all personal coordinates and location data lives here only
 - **data/gpx/ and outputs/ in .gitignore** — personal data stays local
 - **No Windows Task Scheduler** — pipeline runs manually via python main.py as a deliberate "Go" trigger
+- **Exception: the Phase 4b poller runs on a schedule** (set by the user 2026-12-31) — a scoped exception to "no scheduled runs", for the poller of the four demo corridors only. The rule still applies to the personal pipeline: `python src/main.py` stays manual, with no cron or systemd timer
 - **Google Sheet fetched as CSV** — sheet published as "Anyone with link can view", URL in config.yaml, fetched fresh on every run
 - **GPX sync is manual** — user copies from G:\My Drive\Miscellaneous\GPX to data/gpx/ before running pipeline
 - **Sheet is read-only** — pipeline never writes to it. View-only link is correct and intentional
@@ -187,7 +188,7 @@ commute-lens/
   demo-site/                 <- static demo site (vanilla JS + vendored MapLibre and fonts). Not `site/` — the stock .gitignore ignores /site
     copy.js                  <- turns the data into the site's sentences; holds the site's route names
   scripts/build_demo_site.py <- copies only git-tracked site files to ~/sites/commute-lens-demo (outside the repo)
-  tests/test_demo.py         <- 28 unittest tests for the demo (python -m unittest discover -s tests; copy tests need Node)
+  tests/test_demo.py         <- 32 unittest tests for the demo (python -m unittest discover -s tests; copy tests need Node)
   docs/demo-hero.png         <- README hero screenshot of the synthetic demo
   config.example.yaml        <- placeholder template (committed)
   config.yaml                <- real coordinates and settings (gitignored)
@@ -389,13 +390,14 @@ Trips ending 150m–800m from OFFICE (outside anchor radius but plausibly office
 - [x] **Leak rules (set by the user 2026-11-17):** demo endpoints and via-points at least 2 km from any real anchor or waypoint; no synthetic stop, dwell or walk within 1 km of one; both hard fails. Route geometry merely passing through an anchor radius is allowed and only counted. The check prints counts only, never which anchor. It unzips .xlsx/.docx/.pptx and searches the text inside, and with `--all-tracked` it scans every tracked file in the repo (docs, code, reference data). Run `python src/demo_leak_check.py --include-generated --all-tracked` before committing
 - [x] README polished with hero screenshot and orange badges
 - [x] **Demo site redesigned (2026-12-31, "Almanac"):** headline finding, P50/P90/buffer with n on every figure, a dot per morning, two-route comparison, junction times. #e85d04 is used only for bad days. Fonts are Newsreader and Instrument Sans (OFL, self-hosted)
-- [x] **Wording rule (set by the user 2026-12-31):** say what the synthetic data shows; never change the speed model to make a story come out. The Whitefield rainy-day headline depends on a few heavy-rain mornings, and the site says so
+- [x] **Wording rule (set by the user 2026-12-31):** say what the synthetic data shows; never change the speed model to make a story come out. A difference that goes the wrong way is stated as one, with its n ("4 minutes worse on a bad day, 16 mornings"), never as "nothing". The Whitefield rainy-day headline depends on a few heavy-rain mornings, and the site says so
 - [ ] **Not done:** Phase 5 hosting (nginx vhost on 127.0.0.1:3005, tunnel ingress above the wildcard, single batched cloudflared restart on the user's explicit go)
 
 ### To Do
 
 #### Phase 4b — real corridor data (see ROADMAP.md)
 - [ ] Check the routing provider's terms on storing and publishing results before writing any code
+- [ ] Run the poller on a timer on the Pi (allowed as a scoped exception; see Key decisions)
 
 #### Phase 4 — remaining
 - [ ] Host the demo at commute.job-joseph.com (see the "Not done" item above and ROADMAP.md)
