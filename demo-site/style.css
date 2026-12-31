@@ -45,6 +45,7 @@ main { position: sticky; top: var(--top); height: calc(100vh - var(--top)); min-
 h1 { font: 400 28px/1.16 var(--serif); letter-spacing: -0.008em; }
 h1 em { font-style: normal; font-weight: 700; }
 h1 em.bad { color: var(--bad); }
+h1 .n { font: 400 13px/1 "Instrument Sans", system-ui, sans-serif; color: var(--mute); white-space: nowrap; }
 .sub { margin-top: 10px; font-size: 12.5px; color: var(--mute); }
 .sub.heavy { color: var(--ink); font: italic 400 16px/1.35 var(--serif); }
 
@@ -91,6 +92,7 @@ footer .small { font-size: 12px; color: var(--mute); }
 .mapbox { position: relative; flex: 1; min-height: 0; }
 #map { position: absolute; inset: 0; background: #efebe1; }
 .maplibregl-ctrl-attrib { font-size: 10.5px; }
+.credit { display: none; }
 /* A strip under the map, not over it: route shapes differ, so any corner would hide something. */
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 5px 20px;
   border-top: 1px solid var(--rule); font-size: 11.5px; }
@@ -144,6 +146,12 @@ body[data-weather="clear"] .tick { stroke: var(--rain); }
 .mark.typ line { stroke: var(--ink); } .mark.typ text { fill: var(--ink); text-anchor: end; }
 .mark.p90 line { stroke: var(--bad); } .mark.p90 text { fill: var(--bad-text); }
 
+/* Between phone and full width the header has no room for the destinations, and without this
+   the synthetic-data stamp is pushed off the screen. */
+@media (min-width: 900px) and (max-width: 1179px) {
+  #commuters .long { display: none; }
+  #commuters .short { display: inline; }
+}
 /* Phone and narrow windows: one column, headline first, then controls, map and figures. */
 @media (max-width: 899px) {
   .top { position: static; flex-wrap: wrap; height: auto; gap: 0 10px; padding: 7px 12px 0; }
@@ -163,6 +171,10 @@ body[data-weather="clear"] .tick { stroke: var(--rain); }
   .controls { order: 2; top: 0; justify-content: space-between; padding: 8px 12px; margin-top: 8px; }
   .mapwrap { order: 3; }
   .mapbox { flex: none; height: 230px; }
+  /* On a small map the on-map credit covers the routes, so it gets its own line underneath. */
+  .mapbox .maplibregl-ctrl-attrib { display: none; }
+  .credit { display: block; padding: 0 12px 5px; font-size: 10px; color: var(--mute); }
+  .credit a { color: inherit; }
   .figures { order: 4; padding: 8px 14px 0; }
   .sub { order: 5; padding: 0 14px; }
   .dots { order: 6; margin-top: 14px; padding: 8px 12px 4px; }

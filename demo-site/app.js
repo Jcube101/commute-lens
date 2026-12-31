@@ -407,7 +407,8 @@
     try {
       map = new maplibregl.Map({ container: "map", style: STYLE, center: [77.64, 12.95], zoom: 10.5,
                                  attributionControl: false });
-      map.addControl(new maplibregl.AttributionControl({ compact: phone.matches }), "bottom-right");
+      // Wide screens only; narrow ones hide it and show the credit line under the map (style.css).
+      map.addControl(new maplibregl.AttributionControl({ compact: false }), "bottom-right");
       if (!phone.matches) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
       // Draw the routes as soon as the style is in, without waiting for every tile.
       map.on("style.load", function () {

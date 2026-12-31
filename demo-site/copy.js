@@ -54,25 +54,33 @@
 
   function minutes(n) { return n + (n === 1 ? " minute" : " minutes"); }
 
-  function headline(d) {
-    var s = saving(d, "rain");
-    var lead = "In rain, leaving before 8 instead of 8–9 ";
-    if (s.typical > 0 && s.bad > 0) {
-      return lead + "saves <em>" + minutes(s.typical) + "</em> on a typical morning, and <em class=\"bad\">" +
-        s.bad + " on a bad one</em>.";
-    }
-    if (s.typical > 0) {
-      return lead + "saves <em>" + minutes(s.typical) + "</em> on a typical morning, and <em class=\"bad\">" +
-        "nothing on a bad one</em>.";
-    }
-    if (s.bad > 0) {
-      return lead + "saves nothing on a typical morning, but <em class=\"bad\">" + minutes(s.bad) +
-        " on a bad one</em>.";
-    }
-    return lead + "<em class=\"bad\">saves nothing, on a typical morning or a bad one</em>.";
+  // "saves 17 minutes", "is 4 minutes worse", "makes no difference"
+  function effect(x) {
+    return x > 0 ? "saves " + minutes(x) : x < 0 ? "is " + minutes(-x) + " worse" : "makes no difference";
   }
 
-  function change(x, save, lose) { return x > 0 ? save + " " + x : x < 0 ? lose + " " + (-x) : save + " nothing"; }
+  /* The same question for every commuter: rain, before 8 against 8 to 9. Both figures are stated
+     whichever way they point, with the number of mornings behind them. */
+  function headline(d) {
+    var s = saving(d, "rain");
+    var lead = "In rain, leaving before 8 instead of 8–9 <em>" + effect(s.typical) + "</em> on a typical morning";
+    var bad;
+    if (s.typical === 0 && s.bad === 0) {
+      bad = " <em class=\"bad\">or a bad day</em>";
+    } else if (Math.sign(s.typical) === Math.sign(s.bad)) {
+      bad = " and <em class=\"bad\">" + Math.abs(s.bad) + " on a bad day</em>";
+    } else {
+      bad = " but <em class=\"bad\">" + effect(s.bad) + " on a bad day</em>";
+    }
+    var n = s.early.n === s.late.n ? s.early.n + " mornings each" : s.early.n + " and " + s.late.n + " mornings";
+    return lead + bad + " <span class=\"n\">(" + n + ").</span>";
+  }
+
+  function change(x, save, lose) {
+    if (x > 0) return save + " " + x;
+    if (x < 0) return lose + " " + (-x);
+    return (save === "saves" ? "makes" : "would make") + " no difference";
+  }
 
   // "saves 13 on a typical morning and 14 on a bad one", repeating the verb only when it differs.
   function onBoth(s, save, lose) {
