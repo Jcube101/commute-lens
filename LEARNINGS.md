@@ -320,11 +320,11 @@ With a paused recording, the gap between the last pre-stop point and the first p
 
 ## A headline can rest on a handful of mornings
 
-**What happened (2026-12-31):** in the synthetic Whitefield data, leaving before 8 in rain saves 17 minutes on a typical morning and nothing on a bad one. Each of those rain cells has 16 mornings, so its bad-day figure is set by the two or three slowest. Without the heavy-rain mornings (4 and 3 of them) going early saves 13 typical and 14 bad.
+**What happened (2026-12-31):** in the synthetic Whitefield data, leaving before 8 in rain saves 17 minutes on a typical morning and is 4 minutes worse on a bad day. Each of those rain cells has 16 mornings, so its bad-day figure is set by the two or three slowest. Without the heavy-rain mornings (4 and 3 of them) going early saves 13 typical and 14 bad.
 
 **What the site does:** shows the number of mornings next to every figure, draws every morning as a dot with heavy rain ringed, and states under the headline what happens without heavy rain.
 
-**Lesson for real data:** this matters more there, where rain cells will be smaller still.
+**Lesson for real data:** this matters more there, where rain cells will be smaller still. And state a negative saving as one: the first version of the headline called that 4-minute loss "nothing".
 
 ---
 
